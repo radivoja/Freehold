@@ -15,7 +15,7 @@
 
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  background: var(--bg);
+  background: url('/freehold-bg.jpg') center/cover no-repeat fixed;
   color: var(--text);
   line-height: 1.6;
 }
@@ -72,15 +72,15 @@ h2 { font-size: 1.25rem; margin-bottom: 0.75rem; color: var(--muted); font-weigh
 .subtitle { color: var(--muted); font-size: 1.1rem; margin-bottom: 3rem; }
 .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1.25rem; max-width: 900px; margin: 0 auto; }
 .home-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: transparent;
+  border: 1px solid var(--accent);
   border-radius: 10px;
   padding: 2rem 1.5rem;
   transition: border-color 0.2s, transform 0.2s;
 }
-.home-card:hover { border-color: var(--accent); transform: translateY(-2px); }
-.home-card h2 { color: var(--text); font-weight: 600; font-size: 1.15rem; }
-.home-card p { color: var(--muted); font-size: 0.9rem; }
+.home-card:hover { border-color: var(--accent-hover); transform: translateY(-2px); }
+.home-card h2 { color: var(--accent); font-weight: 600; font-size: 1.15rem; }
+.home-card p { color: var(--accent); font-size: 0.9rem; }
 
 /* Filter bar */
 .filter-bar { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem; }
@@ -104,7 +104,7 @@ thead th {
   text-align: left;
   padding: 0.6rem 0.75rem;
   border-bottom: 2px solid var(--border);
-  color: var(--muted);
+  color: var(--accent);
   font-weight: 600;
   font-size: 0.8rem;
   text-transform: uppercase;
@@ -191,8 +191,8 @@ button[type="submit"]:disabled { opacity: 0.6; cursor: not-allowed; }
   padding: 2rem;
 }
 .login-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
+  background: rgba(15, 17, 23, 0.85);
+  border: 1px solid var(--accent);
   border-radius: 12px;
   padding: 2.5rem;
   width: 100%;
@@ -206,13 +206,14 @@ button[type="submit"]:disabled { opacity: 0.6; cursor: not-allowed; }
   margin-bottom: 0.25rem;
 }
 .login-subtitle {
-  color: var(--muted);
+  color: var(--accent);
   font-size: 0.9rem;
   margin-bottom: 2rem;
 }
 .login-card form { text-align: left; }
+.login-card label { color: var(--accent); }
 .login-card button[type="submit"] { width: 100%; text-align: center; }
-.auth-link { margin-top: 1.25rem; font-size: 0.85rem; color: var(--muted); }
+.auth-link { margin-top: 1.25rem; font-size: 0.85rem; color: var(--accent); }
 
 /* Role picker */
 .role-picker {

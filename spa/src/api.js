@@ -19,6 +19,7 @@ export const goodsApi = {
   create: (goods) => request('/production/goods', { method: 'POST', body: JSON.stringify(goods) }),
   update: (id, goods) => request(`/production/goods/${id}`, { method: 'PUT', body: JSON.stringify(goods) }),
   delete: (id) => request(`/production/goods/${id}`, { method: 'DELETE' }),
+  sell: (id, amount) => request(`/production/goods/${id}/sell/${amount}`, { method: 'PUT' }),
 }
 
 export const marketplaceApi = {

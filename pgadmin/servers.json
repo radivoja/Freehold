@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "Freehold",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "freehold_production",
+      "Username": "freehold",
+      "PassFile": "/tmp/pgpass",
+      "SSLMode": "prefer"
+    }
+  }
+}

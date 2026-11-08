@@ -10,6 +10,7 @@ AWS="aws --endpoint-url=http://ministack:4566 --region us-east-1"
 POOL_ID=$($AWS cognito-idp create-user-pool \
   --pool-name freehold-users \
   --auto-verified-attributes email \
+  --policies '{"PasswordPolicy":{"MinimumLength":6,"RequireUppercase":false,"RequireLowercase":false,"RequireNumbers":false,"RequireSymbols":false}}' \
   --schema '[{"Name":"email","Required":true,"Mutable":true},{"Name":"custom:role","AttributeDataType":"String","Mutable":true}]' \
   --query 'UserPool.Id' --output text)
 echo "Created User Pool: $POOL_ID"
@@ -41,6 +42,7 @@ echo "Created Cognito Groups: LANDOWNER, CUSTOMER, ADMIN"
 
 # Post-confirmation Lambda trigger (assigns group based on custom:role)
 python3 -c "import zipfile; z=zipfile.ZipFile('/tmp/post-confirmation.zip','w'); z.write('/lambda/post-confirmation/index.py','index.py'); z.close()"
+$AWS lambda delete-function --function-name freehold-post-confirmation 2>/dev/null || true
 POST_CONFIRM_ARN=$($AWS lambda create-function \
   --function-name freehold-post-confirmation \
   --runtime python3.11 \
@@ -57,31 +59,34 @@ $AWS cognito-idp update-user-pool \
   --lambda-config "PostConfirmation=$POST_CONFIRM_ARN"
 echo "Attached post-confirmation trigger to User Pool"
 
-# Test users (one per role)
-for USER_EMAIL in landowner@freehold.com customer@freehold.com admin@freehold.com; do
+# Test users
+for USER_EMAIL in landowner@freehold.com landowner2@freehold.com landowner3@freehold.com customer@freehold.com admin@freehold.com; do
   $AWS cognito-idp admin-create-user \
     --user-pool-id $POOL_ID \
     --username "$USER_EMAIL" \
-    --temporary-password 'Test1234!' \
+    --temporary-password '111111' \
     --user-attributes Name=email,Value="$USER_EMAIL" Name=email_verified,Value=true \
     --message-action SUPPRESS
 
   $AWS cognito-idp admin-set-user-password \
     --user-pool-id $POOL_ID \
     --username "$USER_EMAIL" \
-    --password 'Test1234!' \
+    --password '111111' \
     --permanent
 done
 
 # Assign users to groups
 $AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username landowner@freehold.com --group-name LANDOWNER
+$AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username landowner2@freehold.com --group-name LANDOWNER
+$AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username landowner3@freehold.com --group-name LANDOWNER
 $AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username customer@freehold.com --group-name CUSTOMER
 $AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username admin@freehold.com --group-name ADMIN
-echo "Created test users: landowner/customer/admin @freehold.com (Test1234!)"
+echo "Created test users (password: 111111): landowner/landowner2/landowner3/customer/admin @freehold.com"
 
 # SQS Queues
 $AWS sqs create-queue --queue-name production-orders
 $AWS sqs create-queue --queue-name production-results
+$AWS sqs create-queue --queue-name goods-listings
 echo "Created SQS queues"
 
 # DynamoDB Tables (idempotent)
@@ -209,6 +214,7 @@ echo "Created Notification integration: $NOTIF_INT"
 
 # Lambda Authorizer function
 python3 -c "import zipfile; z=zipfile.ZipFile('/tmp/authorizer.zip','w'); z.write('/lambda/authorizer/index.py','index.py'); z.close()"
+$AWS lambda delete-function --function-name freehold-authorizer 2>/dev/null || true
 LAMBDA_ARN=$($AWS lambda create-function \
   --function-name freehold-authorizer \
   --runtime python3.11 \

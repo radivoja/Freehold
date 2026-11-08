@@ -1,10 +1,14 @@
 package freehold.production.goods.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import freehold.production.goods.api.CreateGoodsRequest;
 import freehold.production.goods.api.GoodsDto;
 import freehold.production.goods.domain.Goods;
 import freehold.production.goods.domain.GoodsRepository;
+import freehold.production.messaging.GoodsListingPublisher;
+import freehold.production.messaging.event.GoodsListedEvent;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.springframework.http.HttpStatus;
@@ -16,11 +20,13 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class GoodsService {
     private final GoodsRepository goodsRepository;
     private final ModelMapper modelMapper;
+    private final GoodsListingPublisher goodsListingPublisher;
 
     public GoodsDto getGoods(UUID id) {
         Optional<Goods> goods = goodsRepository.findById(id);
@@ -33,6 +39,11 @@ public class GoodsService {
     public List<GoodsDto> getAllGoods() {
         Type listType = new TypeToken<List<GoodsDto>>() {}.getType();
         return modelMapper.map(goodsRepository.findAll(), listType);
+    }
+
+    public List<GoodsDto> getGoodsByOwner(UUID ownerId) {
+        Type listType = new TypeToken<List<GoodsDto>>() {}.getType();
+        return modelMapper.map(goodsRepository.findByOwnerId(ownerId), listType);
     }
 
     public GoodsDto createGoods(CreateGoodsRequest request, UUID ownerId) {
@@ -102,6 +113,28 @@ public class GoodsService {
             }
         }
         return Optional.empty();
+    }
+
+    public GoodsDto sell(UUID id, int amount, String userSub, boolean isAdmin) {
+        Goods goods = goodsRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Goods not found"));
+        checkOwnership(goods, userSub, isAdmin);
+
+        if (amount <= 0 || goods.getQuantity() < amount) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid quantity");
+        }
+
+        goods.setQuantity(goods.getQuantity() - amount);
+        goodsRepository.save(goods);
+
+        try {
+            goodsListingPublisher.publish(new GoodsListedEvent(
+                    goods.getSubcategory().name(), amount, goods.getPrice()));
+        } catch (JsonProcessingException e) {
+            log.error("Failed to publish goods listing for {}", goods.getSubcategory(), e);
+        }
+
+        return modelMapper.map(goods, GoodsDto.class);
     }
 
     private void checkOwnership(Goods goods, String userSub, boolean isAdmin) {

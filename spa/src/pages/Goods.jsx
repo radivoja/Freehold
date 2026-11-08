@@ -28,6 +28,8 @@ export default function Goods() {
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState(EMPTY_FORM)
   const [submitting, setSubmitting] = useState(false)
+  const [sellId, setSellId] = useState(null)
+  const [sellAmount, setSellAmount] = useState('')
 
   const canManage = role === 'LANDOWNER' || role === 'ADMIN'
 
@@ -58,6 +60,19 @@ export default function Goods() {
       setError(err.message)
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  async function handleSell(id) {
+    const amount = parseInt(sellAmount)
+    if (!amount || amount <= 0) return
+    try {
+      await goodsApi.sell(id, amount)
+      setSellId(null)
+      setSellAmount('')
+      loadGoods()
+    } catch (err) {
+      setError(err.message)
     }
   }
 
@@ -153,8 +168,24 @@ export default function Goods() {
                 <td className="num">{g.quantity}</td>
                 <td>{g.origin || '—'}</td>
                 {canManage && (
-                  <td>
-                    <button className="btn-danger-sm" onClick={() => handleDelete(g.id)}>Delete</button>
+                  <td style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                    {sellId === g.id ? (
+                      <>
+                        <input type="number" min="1" max={g.quantity} placeholder="Qty"
+                          value={sellAmount} onChange={e => setSellAmount(e.target.value)}
+                          style={{ width: '60px', padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} />
+                        <button className="btn-primary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.78rem' }}
+                          onClick={() => handleSell(g.id)}>Confirm</button>
+                        <button className="btn-secondary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.78rem' }}
+                          onClick={() => { setSellId(null); setSellAmount('') }}>Cancel</button>
+                      </>
+                    ) : (
+                      <>
+                        <button className="btn-primary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.78rem' }}
+                          onClick={() => setSellId(g.id)} disabled={g.quantity === 0}>Put on Sale</button>
+                        <button className="btn-danger-sm" onClick={() => handleDelete(g.id)}>Delete</button>
+                      </>
+                    )}
                   </td>
                 )}
               </tr>

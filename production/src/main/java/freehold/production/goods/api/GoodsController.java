@@ -24,8 +24,12 @@ public class GoodsController {
     }
 
     @GetMapping
-    public ResponseEntity<List<GoodsDto>> getAllGoods() {
-        return new ResponseEntity<>(goodsService.getAllGoods(), HttpStatus.OK);
+    public ResponseEntity<List<GoodsDto>> getAllGoods(@AuthenticationPrincipal Jwt jwt) {
+        if (hasRole(jwt, "ADMIN")) {
+            return new ResponseEntity<>(goodsService.getAllGoods(), HttpStatus.OK);
+        }
+        UUID ownerId = UUID.fromString(jwt.getSubject());
+        return new ResponseEntity<>(goodsService.getGoodsByOwner(ownerId), HttpStatus.OK);
     }
 
     @PostMapping
@@ -65,6 +69,15 @@ public class GoodsController {
         } else {
             return new ResponseEntity<>("Nothing changed", HttpStatus.OK);
         }
+    }
+
+    @PutMapping("/{id}/sell/{amount}")
+    public ResponseEntity<GoodsDto> sell(
+            @PathVariable UUID id,
+            @PathVariable int amount,
+            @AuthenticationPrincipal Jwt jwt) {
+        GoodsDto result = goodsService.sell(id, amount, jwt.getSubject(), hasRole(jwt, "ADMIN"));
+        return new ResponseEntity<>(result, HttpStatus.OK);
     }
 
     @PutMapping("/{id}/supply/{amount}")
