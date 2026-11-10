@@ -83,6 +83,18 @@ $AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username cust
 $AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username admin@freehold.com --group-name ADMIN
 echo "Created test users (password: 111111): landowner/landowner2/landowner3/customer/admin @freehold.com"
 
+# Hand the landowner IDs (Cognito sub) to the production seeder so seeded goods belong to real users
+LANDOWNER_IDS=""
+for USER_EMAIL in landowner@freehold.com landowner2@freehold.com landowner3@freehold.com; do
+  USER_SUB=$($AWS cognito-idp admin-get-user \
+    --user-pool-id $POOL_ID \
+    --username "$USER_EMAIL" \
+    --query "UserAttributes[?Name=='sub'].Value | [0]" --output text)
+  LANDOWNER_IDS="${LANDOWNER_IDS:+$LANDOWNER_IDS,}$USER_SUB"
+done
+echo "SEED_LANDOWNER_IDS=$LANDOWNER_IDS" >> /init/cognito-config.env
+echo "Wrote landowner IDs for seeding: $LANDOWNER_IDS"
+
 # SQS Queues
 $AWS sqs create-queue --queue-name production-orders
 $AWS sqs create-queue --queue-name production-results

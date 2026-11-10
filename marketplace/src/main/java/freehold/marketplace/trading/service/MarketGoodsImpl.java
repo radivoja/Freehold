@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.lang.reflect.Type;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -22,12 +23,9 @@ public class MarketGoodsImpl implements MarketGoodsService {
     private final MetricsService metricsService;
 
     @Override
-    public Optional<MarketGoodsDto> getGoods(GoodsSubcategory type) {
-        Optional<MarketGoods> goods = marketGoodsRepository.findById(type);
-        if(goods.isPresent()) {
-            return Optional.of(modelMapper.map(goods, MarketGoodsDto.class));
-        }
-        return Optional.empty();
+    public List<MarketGoodsDto> getGoodsByType(GoodsSubcategory type) {
+        Type listType = new TypeToken<List<MarketGoodsDto>>(){}.getType();
+        return modelMapper.map(marketGoodsRepository.findByGoodsType(type), listType);
     }
 
     @Override
@@ -37,14 +35,17 @@ public class MarketGoodsImpl implements MarketGoodsService {
     }
 
     @Override
-    public MarketGoods stock(GoodsSubcategory type, int amount, double price) {
-        Optional<MarketGoods> marketGoods = marketGoodsRepository.findById(type);
+    public MarketGoods stock(UUID goodsId, UUID sellerId, String name, GoodsSubcategory type, int amount, double price) {
+        Optional<MarketGoods> marketGoods = marketGoodsRepository.findById(goodsId);
         if(marketGoods.isPresent()){
             marketGoods.get().setQuantity(marketGoods.get().getQuantity() + amount);
             marketGoodsRepository.save(marketGoods.get());
             return marketGoods.get();
         } else {
             MarketGoods newMarketGoods  = MarketGoods.builder().
+                    goodsId(goodsId).
+                    sellerId(sellerId).
+                    name(name).
                     goodsType(type).
                     price(price).
                     quantity(amount).
@@ -55,14 +56,14 @@ public class MarketGoodsImpl implements MarketGoodsService {
     }
 
     @Override
-    public Optional<MarketGoodsDto> sell(GoodsSubcategory type) {
-        Optional<MarketGoods> marketGoods = marketGoodsRepository.findById(type);
+    public Optional<MarketGoodsDto> sell(UUID goodsId) {
+        Optional<MarketGoods> marketGoods = marketGoodsRepository.findById(goodsId);
         if(marketGoods.isPresent()){
             int amount = marketGoods.get().getQuantity();
             if(amount > 0) {
                 marketGoods.get().setQuantity(amount-1);
                 marketGoodsRepository.save(marketGoods.get());
-                metricsService.recordSale(type);
+                metricsService.recordSale(marketGoods.get().getGoodsType());
                 MarketGoodsDto marketGoodsDto = modelMapper.map(marketGoods, MarketGoodsDto.class);
                 return Optional.of(marketGoodsDto);
             }

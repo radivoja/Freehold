@@ -7,7 +7,6 @@ import freehold.marketplace.invoice.InvoiceService;
 import freehold.marketplace.messaging.event.ProductionResultEvent;
 import freehold.marketplace.metrics.OrderLatencyTracker;
 import freehold.marketplace.notification.NotificationService;
-import freehold.marketplace.trading.service.MarketGoodsService;
 import io.micrometer.core.instrument.MeterRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,7 +26,6 @@ public class ProductionResultListener {
     private static final long DELAY_VALUE = 5000;
     private final SqsClient sqsClient;
     private final ObjectMapper objectMapper;
-    private final MarketGoodsService marketGoodsService;
     private final AuditService auditService;
     private final InvoiceService invoiceService;
     private final NotificationService notificationService;
@@ -61,11 +59,6 @@ public class ProductionResultListener {
         auditService.log(eventType, result.getOrderId(), result.getGoodsType() + " x" + result.getQuantity());
 
         if (result.isFulfilled()) {
-            marketGoodsService.stock(
-                    result.getGoodsType(),
-                    result.getQuantity(),
-                    result.getPrice()
-            );
             meterRegistry.counter("orders.fulfilled.count", "goods_type", result.getGoodsType().name()).increment();
         } else {
             meterRegistry.counter("orders.rejected.count", "goods_type", result.getGoodsType().name()).increment();

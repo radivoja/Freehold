@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
@@ -17,11 +18,8 @@ public class MarketGoodsController {
     private final MarketGoodsService marketGoodsService;
 
     @GetMapping("/{type}")
-    public ResponseEntity<String> getGoods(@PathVariable GoodsSubcategory type){
-        Optional<MarketGoodsDto> marketGoodsDto = marketGoodsService.getGoods(type);
-        if(marketGoodsDto.isPresent())
-            return new ResponseEntity(marketGoodsDto.get(), HttpStatus.OK);
-        return new ResponseEntity(type + " goods have not been found", HttpStatus.OK);
+    public ResponseEntity<List<MarketGoodsDto>> getGoodsByType(@PathVariable GoodsSubcategory type){
+        return new ResponseEntity(marketGoodsService.getGoodsByType(type), HttpStatus.OK);
     }
 
     @GetMapping
@@ -29,9 +27,9 @@ public class MarketGoodsController {
         return new ResponseEntity(marketGoodsService.getAllGoods(), HttpStatus.OK);
     }
 
-    @PutMapping("/sell/{type}")
-    public ResponseEntity<MarketGoodsDto> sellGoods(@PathVariable GoodsSubcategory type){
-        Optional<MarketGoodsDto> marketGoodsDto = marketGoodsService.sell(type);
+    @PutMapping("/sell/{goodsId}")
+    public ResponseEntity<MarketGoodsDto> sellGoods(@PathVariable UUID goodsId){
+        Optional<MarketGoodsDto> marketGoodsDto = marketGoodsService.sell(goodsId);
 
         if(marketGoodsDto.isPresent()) {
             return new ResponseEntity(marketGoodsDto, HttpStatus.OK);

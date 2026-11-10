@@ -5,6 +5,7 @@ import freehold.production.goods.domain.GoodsSubcategory;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.datafaker.Faker;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
@@ -15,6 +16,7 @@ import java.sql.Connection;
 import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -35,8 +37,16 @@ public class GoodsSeeder implements CommandLineRunner {
 
     private final DataSource dataSource;
 
+    @Value("${seed.landowner-ids:}")
+    private List<UUID> landownerIds;
+
     @Override
     public void run(String... args) throws Exception {
+        if (landownerIds.isEmpty()) {
+            log.warn("No landowner IDs configured (seed.landowner-ids), skipping seed so no goods belong to unknown users");
+            return;
+        }
+
         try (Connection conn = dataSource.getConnection()) {
             long count = countRows(conn);
             if (count > 0) {
@@ -44,7 +54,7 @@ public class GoodsSeeder implements CommandLineRunner {
                 return;
             }
 
-            log.info("Seeding {} rows...", TOTAL_ROWS);
+            log.info("Seeding {} rows across {} landowners...", TOTAL_ROWS, landownerIds.size());
             long start = System.currentTimeMillis();
 
             conn.setAutoCommit(false);
@@ -64,7 +74,7 @@ public class GoodsSeeder implements CommandLineRunner {
                     ps.setString(3, faker.lorem().sentence());
                     ps.setString(4, cat.name());
                     ps.setString(5, sub.name());
-                    ps.setObject(6, UUID.randomUUID());
+                    ps.setObject(6, landownerIds.get(i % landownerIds.size()));
                     ps.setBigDecimal(7, randomPrice(random));
                     ps.setInt(8, random.nextInt(1, 500));
                     ps.setBigDecimal(9, randomWeight(random));

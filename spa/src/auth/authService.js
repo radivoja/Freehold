@@ -87,7 +87,7 @@ export function getCurrentUser() {
             user.getUserAttributes((err, attrs) => {
                 if (err) return resolve(null);
                 const email = attrs.find(a => a.Name === 'email')?.Value;
-                resolve({ email, username: user.getUsername(), role });
+                resolve({ email, username: user.getUsername(), role, sub: payload.sub });
             });
         });
     });

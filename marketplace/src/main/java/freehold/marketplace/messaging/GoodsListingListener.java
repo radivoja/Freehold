@@ -50,12 +50,15 @@ public class GoodsListingListener {
     private void processMessage(Message message, String queueUrl) throws JsonProcessingException {
         GoodsListedEvent event = objectMapper.readValue(message.body(), GoodsListedEvent.class);
 
-        marketGoodsService.stock(event.getGoodsType(), event.getQuantity(), event.getPrice());
+        marketGoodsService.stock(event.getGoodsId(), event.getSellerId(), event.getName(),
+                event.getGoodsType(), event.getQuantity(), event.getPrice());
 
-        auditService.log("GOODS_STOCKED", event.getGoodsType().name(),
-                event.getGoodsType() + " x" + event.getQuantity() + " @ " + event.getPrice());
+        auditService.log("GOODS_STOCKED", event.getGoodsId().toString(),
+                event.getGoodsType() + " x" + event.getQuantity() + " @ " + event.getPrice()
+                        + " by seller " + event.getSellerId());
 
-        log.info("Stocked {} x{} at {} on marketplace", event.getGoodsType(), event.getQuantity(), event.getPrice());
+        log.info("Stocked {} ({}) x{} at {} for seller {}", event.getName(), event.getGoodsType(),
+                event.getQuantity(), event.getPrice(), event.getSellerId());
 
         sqsClient.deleteMessage(DeleteMessageRequest.builder()
                 .queueUrl(queueUrl)

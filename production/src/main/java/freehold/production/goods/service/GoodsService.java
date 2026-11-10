@@ -13,6 +13,7 @@ import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.lang.reflect.Type;
@@ -115,6 +116,7 @@ public class GoodsService {
         return Optional.empty();
     }
 
+    @Transactional
     public GoodsDto sell(UUID id, int amount, String userSub, boolean isAdmin) {
         Goods goods = goodsRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Goods not found"));
@@ -125,13 +127,17 @@ public class GoodsService {
         }
 
         goods.setQuantity(goods.getQuantity() - amount);
-        goodsRepository.save(goods);
+        // Flush first so a database failure surfaces before the message is sent.
+        goodsRepository.saveAndFlush(goods);
 
         try {
             goodsListingPublisher.publish(new GoodsListedEvent(
+                    goods.getId(), goods.getOwnerId(), goods.getName(),
                     goods.getSubcategory().name(), amount, goods.getPrice()));
-        } catch (JsonProcessingException e) {
+        } catch (JsonProcessingException | RuntimeException e) {
             log.error("Failed to publish goods listing for {}", goods.getSubcategory(), e);
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Could not list goods on the marketplace, stock unchanged");
         }
 
         return modelMapper.map(goods, GoodsDto.class);
