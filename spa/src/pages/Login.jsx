@@ -36,7 +36,7 @@ export default function Login() {
                             type="email"
                             value={email}
                             onChange={e => setEmail(e.target.value)}
-                            placeholder="test@freehold.com"
+                            placeholder="landowner@freehold.com"
                             required
                         />
                     </label>
@@ -46,7 +46,7 @@ export default function Login() {
                             type="password"
                             value={password}
                             onChange={e => setPassword(e.target.value)}
-                            placeholder="Test1234!"
+                            placeholder="111111"
                             required
                         />
                     </label>

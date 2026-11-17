@@ -30,3 +30,6 @@ replay_pid*
 *.iml
 *.ipr
 .claude/launch.json
+
+# MiniStack runtime config (regenerated on every docker compose up)
+ministack/cognito-config.env

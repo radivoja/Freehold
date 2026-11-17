@@ -5,35 +5,41 @@ Serbian artisan food & spirits marketplace built with microservices architecture
 ## Architecture
 
 ```
-                        Browser
-                           |
-                    Cognito (login)
-                           |
-                      SPA (React)
-                           |
-                  API Gateway (JWT Authorizer)
-                           |
-       +------------+------+------+-------------+
-       |            |             |              |
-  Production   Marketplace     Order       Notification
-   (Java)       (Java)       (Kotlin)     (Python/FastAPI)
-       |            |             |
-       +------------+------+------+
-                           |
-                      PostgreSQL
+                           Browser
+                              |
+                       Cognito (login)
+                              |
+                         SPA (React)
+                              |
+                 API Gateway + Lambda Authorizer
+                    (JWT + RBAC via DynamoDB)
+                              |
+          +------------+------+------+-------------+
+          |            |             |              |
+     Production   Marketplace     Order       Notification
+      (Java)       (Java)       (Kotlin)     (Python/FastAPI)
+          |            |             |
+          |    SQS     |             |
+          +---(goods-listings)-->+   |
+          |                         |
+          +------------+------+------+
+                              |
+                         PostgreSQL
 ```
 
 In production the SPA is a static bundle on S3 served by CloudFront. API Gateway validates JWT tokens at the edge and routes requests to the backend services. Locally, nginx proxies API calls from the SPA to backend containers.
+
+The Lambda Authorizer validates JWT signatures, reads `cognito:groups` from the token, and checks route permissions against a DynamoDB table. Each Spring Boot service enforces the same roles as defense in depth.
 
 ## Services
 
 | Service | Language | Port | Description |
 |---------|----------|------|-------------|
-| Production | Java / Spring Boot | 8090 | Goods inventory with Datafaker seeder |
-| Marketplace | Java / Spring Boot | 8091 | Market prices, stock levels, SQS-driven supply |
+| Production | Java / Spring Boot | 8090 | Goods CRUD, owner isolation, "Put on Sale" via SQS, Datafaker seeder |
+| Marketplace | Java / Spring Boot | 8091 | Per-good listings with seller, market sell, legacy async supply |
 | Order | Kotlin / Spring Boot | 8093 | Order placement and lifecycle management |
 | Notification | Python / FastAPI | 8092 | Event-driven alerts via SQS consumer |
-| SPA | React / Vite | 3000 | Frontend application |
+| SPA | React / Vite | 3000 | Frontend — login, marketplace, role-aware UI |
 
 ## Tech Stack
 
@@ -44,12 +50,13 @@ In production the SPA is a static bundle on S3 served by CloudFront. API Gateway
 **Database:** PostgreSQL 16 (ddl-auto=update)
 
 **AWS (emulated via MiniStack):**
-- Cognito (user authentication, JWT tokens)
-- API Gateway v2 (HTTP proxy routing, JWT authorizer)
-- SQS (event queues between services)
+- Cognito (user pools, groups for RBAC, post-confirmation Lambda trigger)
+- API Gateway v2 (HTTP proxy routing, Lambda authorizer)
+- Lambda (JWT + RBAC authorizer, post-confirmation group assignment)
+- SQS (goods-listings, production-orders, production-results queues)
 - SNS (notification topics)
 - S3 + CloudFront (SPA static hosting)
-- DynamoDB (audit logging)
+- DynamoDB (RBAC permissions table, audit logging)
 - CloudWatch (metrics)
 
 **Monitoring:** Grafana 10.4 with CloudWatch datasource
@@ -58,7 +65,7 @@ In production the SPA is a static bundle on S3 served by CloudFront. API Gateway
 
 ## Prerequisites
 
-- Docker Desktop
+- Docker runtime (Docker Desktop, Rancher Desktop, etc.)
 
 No local Java, Kotlin, Maven, Node.js or AWS CLI needed. Everything builds and runs inside containers.
 
@@ -93,22 +100,50 @@ Vite proxies API calls to backend services on their local ports.
 
 ## Authentication
 
-Dual-layer JWT authentication using AWS Cognito:
+Three-layer authentication and authorization using AWS Cognito:
 
-1. **API Gateway JWT Authorizer** — validates token at the edge (signature, expiry, audience). Protects production routes. Rejects bad requests with 401 before they hit services.
-2. **Spring Boot OAuth2 Resource Server** — defense in depth. Each backend validates the JWT again and extracts user claims.
+1. **Cognito Groups** — each user belongs to one group: LANDOWNER, CUSTOMER, or ADMIN. The group is embedded in the JWT as `cognito:groups`.
+2. **Lambda Authorizer** — validates JWT signature (JWKS), reads `cognito:groups`, checks route permissions against a DynamoDB table, and returns Allow/Deny before the request reaches any service.
+3. **Spring Boot Security** — defense in depth. Each backend validates the JWT again and enforces role-based access (`hasRole`) plus owner isolation (landlords can only manage their own goods).
 
-**Test credentials:** `test@freehold.com` / `Test1234!`
+**Test users** (all password `111111`):
+
+| Email | Role |
+|-------|------|
+| landowner@freehold.com | LANDOWNER |
+| landowner2@freehold.com | LANDOWNER |
+| landowner3@freehold.com | LANDOWNER |
+| customer@freehold.com | CUSTOMER |
+| admin@freehold.com | ADMIN |
 
 Login is required — unauthenticated users see only the login page. The SPA uses `amazon-cognito-identity-js` for authentication and attaches the JWT as a Bearer token on every API call.
 
 | Route | Auth |
 |-------|------|
-| GET /goods | Public (browse without login) |
-| PUT /goods/** | Authenticated (JWT required) |
-| /marketplace/** | Public |
-| /order/** | Public |
+| GET /goods/** | Public |
+| POST/PUT/DELETE /goods/** | LANDOWNER or ADMIN |
+| GET /market/** | Public |
+| PUT /market/sell/** | LANDOWNER or ADMIN |
+| POST /orders/** | CUSTOMER or ADMIN |
+| GET /orders/** | Authenticated |
+| PATCH /orders/** | ADMIN |
 | /notification/** | Public |
+
+## Put on Sale Flow
+
+```
+Landlord calls PUT /goods/{id}/sell/{amount}
+        |
+  Production service
+  (validates ownership, deducts stock, @Transactional)
+        |
+  Publishes GoodsListedEvent → SQS (goods-listings)
+        |
+  Marketplace listener
+  (creates or updates per-good listing with seller ID)
+```
+
+If the SQS publish fails, the transaction rolls back and stock is unchanged (503 returned). Each production good gets its own marketplace listing keyed by `goodsId`, carrying the seller's identity and price.
 
 ## API Endpoints
 
@@ -116,17 +151,23 @@ Login is required — unauthenticated users see only the login page. The SPA use
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | /goods | List all goods |
+| GET | /goods | List own goods (admin sees all) |
 | GET | /goods/{id} | Get goods by ID |
-| PUT | /goods/{id}/{amount} | Update quantity |
+| POST | /goods | Create new goods |
+| PUT | /goods/{id} | Update goods |
+| DELETE | /goods/{id} | Delete goods |
+| PUT | /goods/{id}/produce/{amount} | Increase quantity |
+| PUT | /goods/{id}/sell/{amount} | Put on sale → SQS → marketplace |
+| PUT | /goods/{id}/supply/{amount} | Legacy supply order |
 
 ### Marketplace (:8091)
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
-| GET | /market | List all market items |
-| GET | /market/{type} | Get by subcategory |
-| PUT | /market/sell/{type} | Sell item |
+| GET | /market | List all listings |
+| GET | /market/{type} | Filter by subcategory |
+| PUT | /market/sell/{goodsId} | Sell one unit from a listing |
+| PUT | /shipments/async/{type}/{amount} | Legacy async supply order via SQS |
 
 ### Order (:8093)
 
@@ -162,7 +203,7 @@ Freehold/
 ├── order/               Kotlin/Maven - Order service
 ├── notification/        Python/FastAPI - Notification service
 ├── spa/                 React/Vite - Frontend
-├── ministack/           AWS init scripts (API Gateway, SQS, SNS, S3, CloudFront)
+├── ministack/           AWS init scripts (Cognito, Lambda, API Gateway, SQS, DynamoDB, S3)
 ├── postgres/            Database init SQL
 ├── grafana/             Dashboards and provisioning
 └── docker-compose.yml   Service orchestration
