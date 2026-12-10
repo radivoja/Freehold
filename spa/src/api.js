@@ -23,12 +23,12 @@ function buildQuery(params) {
 }
 
 export const goodsApi = {
-  getAll: (params = {}) => request(`/production/goods${buildQuery(params)}`),
-  getById: (id) => request(`/production/goods/${id}`),
-  create: (goods) => request('/production/goods', { method: 'POST', body: JSON.stringify(goods) }),
-  update: (id, goods) => request(`/production/goods/${id}`, { method: 'PUT', body: JSON.stringify(goods) }),
-  delete: (id) => request(`/production/goods/${id}`, { method: 'DELETE' }),
-  sell: (id, amount) => request(`/production/goods/${id}/sell/${amount}`, { method: 'PUT' }),
+  getAll: (params = {}) => request(`/goods${buildQuery(params)}`),
+  getById: (id) => request(`/goods/${id}`),
+  create: (goods) => request('/goods', { method: 'POST', body: JSON.stringify(goods) }),
+  update: (id, goods) => request(`/goods/${id}`, { method: 'PUT', body: JSON.stringify(goods) }),
+  delete: (id) => request(`/goods/${id}`, { method: 'DELETE' }),
+  sell: (id, amount) => request(`/goods/${id}/sell/${amount}`, { method: 'PUT' }),
 }
 
 export const marketplaceApi = {

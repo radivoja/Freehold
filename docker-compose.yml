@@ -44,11 +44,11 @@ services:
       timeout: 3s
       retries: 10
 
-  production:
+  goods:
     build:
       context: .
       args:
-        SERVICE: production
+        SERVICE: goods
     ports:
       - "8090:8090"
     volumes:
@@ -56,7 +56,7 @@ services:
     environment:
       AWS_ENDPOINT: http://ministack:4566
       AWS_REGION: us-east-1
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/freehold_production
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/freehold_goods
       SPRING_DATASOURCE_USERNAME: freehold
       SPRING_DATASOURCE_PASSWORD: freehold
     depends_on:
@@ -111,7 +111,7 @@ services:
     volumes:
       - ./ministack:/cognito:ro
     depends_on:
-      - production
+      - goods
       - marketplace
       - order
 

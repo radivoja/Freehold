@@ -1,6 +1,5 @@
 package freehold.marketplace.trading.service;
 
-import freehold.marketplace.metrics.MetricsService;
 import freehold.marketplace.trading.domain.GoodsSubcategory;
 import freehold.marketplace.trading.domain.MarketGoods;
 import freehold.marketplace.trading.domain.MarketGoodsRepository;
@@ -24,7 +23,6 @@ import java.util.UUID;
 public class MarketGoodsImpl implements MarketGoodsService {
     private final MarketGoodsRepository marketGoodsRepository;
     private final ModelMapper modelMapper;
-    private final MetricsService metricsService;
 
     @Override
     public List<MarketGoodsDto> getGoodsByType(GoodsSubcategory type) {
@@ -77,7 +75,6 @@ public class MarketGoodsImpl implements MarketGoodsService {
             if(amount > 0) {
                 marketGoods.get().setQuantity(amount-1);
                 marketGoodsRepository.save(marketGoods.get());
-                metricsService.recordSale(marketGoods.get().getGoodsType());
                 MarketGoodsDto marketGoodsDto = modelMapper.map(marketGoods, MarketGoodsDto.class);
                 return Optional.of(marketGoodsDto);
             }

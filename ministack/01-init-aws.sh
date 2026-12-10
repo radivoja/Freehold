@@ -83,7 +83,7 @@ $AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username cust
 $AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username admin@freehold.com --group-name ADMIN
 echo "Created test users (password: 111111): landowner/landowner2/landowner3/customer/admin @freehold.com"
 
-# Hand the landowner IDs (Cognito sub) to the production seeder so seeded goods belong to real users
+# Hand the landowner IDs (Cognito sub) to the goods seeder so seeded goods belong to real users
 LANDOWNER_IDS=""
 for USER_EMAIL in landowner@freehold.com landowner2@freehold.com landowner3@freehold.com; do
   USER_SUB=$($AWS cognito-idp admin-get-user \
@@ -110,17 +110,17 @@ $AWS dynamodb create-table --table-name rbac-permissions \
 $AWS dynamodb put-item --table-name rbac-permissions --item '{
   "group_name": {"S": "LANDOWNER"},
   "routes": {"L": [
-    {"S": "GET /production/*"},
-    {"S": "PUT /production/*"},
-    {"S": "POST /production/*"},
-    {"S": "DELETE /production/*"},
+    {"S": "GET /goods/*"},
+    {"S": "PUT /goods/*"},
+    {"S": "POST /goods/*"},
+    {"S": "DELETE /goods/*"},
     {"S": "GET /marketplace/*"}
   ]}
 }'
 $AWS dynamodb put-item --table-name rbac-permissions --item '{
   "group_name": {"S": "CUSTOMER"},
   "routes": {"L": [
-    {"S": "GET /production/*"},
+    {"S": "GET /goods/*"},
     {"S": "GET /marketplace/*"},
     {"S": "POST /order/*"},
     {"S": "GET /order/*"}
@@ -160,15 +160,15 @@ API_ID=$($AWS apigatewayv2 create-api \
 echo "Created API Gateway: $API_ID"
 echo "API_GATEWAY_ID=$API_ID" >> /init/cognito-config.env
 
-# Integration: Production service
-PROD_INT=$($AWS apigatewayv2 create-integration \
+# Integration: Goods service
+GOODS_INT=$($AWS apigatewayv2 create-integration \
   --api-id $API_ID \
   --integration-type HTTP_PROXY \
   --integration-method ANY \
-  --integration-uri http://production:8090 \
+  --integration-uri http://goods:8090 \
   --payload-format-version 1.0 \
   --query 'IntegrationId' --output text)
-echo "Created Production integration: $PROD_INT"
+echo "Created Goods integration: $GOODS_INT"
 
 # Integration: Marketplace service
 MARKET_INT=$($AWS apigatewayv2 create-integration \
@@ -218,11 +218,11 @@ echo "Created Lambda Authorizer: $AUTHORIZER_ID"
 # Routes (all protected by Lambda Authorizer)
 $AWS apigatewayv2 create-route \
   --api-id $API_ID \
-  --route-key 'ANY /production/{proxy+}' \
-  --target integrations/$PROD_INT \
+  --route-key 'ANY /goods/{proxy+}' \
+  --target integrations/$GOODS_INT \
   --authorization-type CUSTOM \
   --authorizer-id $AUTHORIZER_ID
-echo "Created route /production/{proxy+} (Lambda authorizer)"
+echo "Created route /goods/{proxy+} (Lambda authorizer)"
 
 $AWS apigatewayv2 create-route \
   --api-id $API_ID \

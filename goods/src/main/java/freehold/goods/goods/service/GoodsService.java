@@ -1,0 +1,162 @@
+package freehold.goods.goods.service;
+
+import freehold.goods.goods.api.CreateGoodsRequest;
+import freehold.goods.goods.api.GoodsDto;
+import freehold.goods.goods.domain.Goods;
+import freehold.goods.goods.domain.GoodsRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.modelmapper.ModelMapper;
+import org.modelmapper.TypeToken;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.lang.reflect.Type;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class GoodsService {
+    private final GoodsRepository goodsRepository;
+    private final ModelMapper modelMapper;
+
+    public GoodsDto getGoods(UUID id) {
+        Optional<Goods> goods = goodsRepository.findById(id);
+        if (goods.isPresent()) {
+            return modelMapper.map(goods.get(), GoodsDto.class);
+        }
+        return new GoodsDto();
+    }
+
+    public List<GoodsDto> getAllGoods() {
+        Type listType = new TypeToken<List<GoodsDto>>() {}.getType();
+        return modelMapper.map(goodsRepository.findAll(), listType);
+    }
+
+    public List<GoodsDto> getGoodsByOwner(UUID ownerId) {
+        Type listType = new TypeToken<List<GoodsDto>>() {}.getType();
+        return modelMapper.map(goodsRepository.findByOwnerId(ownerId), listType);
+    }
+
+    public Page<GoodsDto> searchAll(String search, int page, int size, String sort, String direction) {
+        Pageable pageable = buildPageable(page, size, sort, direction);
+        Page<Goods> result = (search == null || search.isBlank())
+                ? goodsRepository.findAll(pageable)
+                : goodsRepository.findByNameContainingIgnoreCase(search, pageable);
+        return result.map(g -> modelMapper.map(g, GoodsDto.class));
+    }
+
+    public Page<GoodsDto> searchByOwner(UUID ownerId, String search, int page, int size, String sort, String direction) {
+        Pageable pageable = buildPageable(page, size, sort, direction);
+        Page<Goods> result = (search == null || search.isBlank())
+                ? goodsRepository.findByOwnerId(ownerId, pageable)
+                : goodsRepository.findByOwnerIdAndNameContainingIgnoreCase(ownerId, search, pageable);
+        return result.map(g -> modelMapper.map(g, GoodsDto.class));
+    }
+
+    private Pageable buildPageable(int page, int size, String sort, String direction) {
+        Sort.Direction dir = "asc".equalsIgnoreCase(direction) ? Sort.Direction.ASC : Sort.Direction.DESC;
+        return PageRequest.of(page, size, Sort.by(dir, sort));
+    }
+
+    public GoodsDto createGoods(CreateGoodsRequest request, UUID ownerId) {
+        Goods goods = Goods.builder()
+                .name(request.getName())
+                .description(request.getDescription())
+                .category(request.getSubcategory().getCategory())
+                .subcategory(request.getSubcategory())
+                .ownerId(ownerId)
+                .price(request.getPrice())
+                .quantity(request.getQuantity())
+                .weight(request.getWeight())
+                .origin(request.getOrigin())
+                .harvestDate(request.getHarvestDate())
+                .build();
+        Goods saved = goodsRepository.save(goods);
+        return modelMapper.map(saved, GoodsDto.class);
+    }
+
+    public GoodsDto updateGoods(UUID id, CreateGoodsRequest request, String userSub, boolean isAdmin) {
+        Goods goods = goodsRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Goods not found"));
+        checkOwnership(goods, userSub, isAdmin);
+
+        goods.setName(request.getName());
+        goods.setDescription(request.getDescription());
+        goods.setCategory(request.getSubcategory().getCategory());
+        goods.setSubcategory(request.getSubcategory());
+        goods.setPrice(request.getPrice());
+        goods.setQuantity(request.getQuantity());
+        goods.setWeight(request.getWeight());
+        goods.setOrigin(request.getOrigin());
+        goods.setHarvestDate(request.getHarvestDate());
+
+        Goods saved = goodsRepository.save(goods);
+        return modelMapper.map(saved, GoodsDto.class);
+    }
+
+    public void deleteGoods(UUID id, String userSub, boolean isAdmin) {
+        Goods goods = goodsRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Goods not found"));
+        checkOwnership(goods, userSub, isAdmin);
+        goodsRepository.delete(goods);
+    }
+
+    public void produce(UUID id, int amount, String userSub, boolean isAdmin) {
+        Optional<Goods> goods = goodsRepository.findById(id);
+        if (goods.isPresent()) {
+            checkOwnership(goods.get(), userSub, isAdmin);
+            goods.get().setQuantity(goods.get().getQuantity() + amount);
+            goodsRepository.save(goods.get());
+        }
+    }
+
+    public Optional<GoodsDto> supply(UUID id, int quantity) {
+        return supply(id, quantity, null, true);
+    }
+
+    public Optional<GoodsDto> supply(UUID id, int quantity, String userSub, boolean isAdmin) {
+        Optional<Goods> goods = goodsRepository.findById(id);
+        if (goods.isPresent()) {
+            checkOwnership(goods.get(), userSub, isAdmin);
+            if (goods.get().getQuantity() >= quantity && quantity > 0) {
+                goods.get().setQuantity(goods.get().getQuantity() - quantity);
+                goodsRepository.save(goods.get());
+                return Optional.of(modelMapper.map(goods.get(), GoodsDto.class));
+            }
+        }
+        return Optional.empty();
+    }
+
+    @Transactional
+    public GoodsDto sell(UUID id, int amount, String userSub, boolean isAdmin) {
+        Goods goods = goodsRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Goods not found"));
+        checkOwnership(goods, userSub, isAdmin);
+
+        if (amount <= 0 || goods.getQuantity() < amount) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid quantity");
+        }
+
+        goods.setQuantity(goods.getQuantity() - amount);
+        goodsRepository.save(goods);
+
+        return modelMapper.map(goods, GoodsDto.class);
+    }
+
+    private void checkOwnership(Goods goods, String userSub, boolean isAdmin) {
+        if (isAdmin) return;
+        if (!goods.getOwnerId().toString().equals(userSub)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "You can only modify your own goods");
+        }
+    }
+}

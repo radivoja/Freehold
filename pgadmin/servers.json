@@ -5,7 +5,7 @@
       "Group": "Servers",
       "Host": "postgres",
       "Port": 5432,
-      "MaintenanceDB": "freehold_production",
+      "MaintenanceDB": "freehold_goods",
       "Username": "freehold",
       "PassFile": "/tmp/pgpass",
       "SSLMode": "prefer"
