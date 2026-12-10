@@ -23,6 +23,7 @@ class SecurityConfig {
             .csrf { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
+                it.requestMatchers(HttpMethod.GET, "/admin/**").hasRole("ADMIN")
                 it.requestMatchers(HttpMethod.POST, "/orders/**").hasAnyRole("CUSTOMER", "ADMIN")
                 it.requestMatchers(HttpMethod.PATCH, "/orders/**").hasAnyRole("CUSTOMER", "ADMIN")
                 it.requestMatchers(HttpMethod.GET, "/orders/**").authenticated()

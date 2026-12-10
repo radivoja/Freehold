@@ -58,3 +58,7 @@ export const orderApi = {
   cancel: (id) => request(`/order/orders/${id}/cancel`, { method: 'PATCH' }),
   updateStatus: (id, status) => request(`/order/orders/${id}/status?status=${status}`, { method: 'PATCH' }),
 }
+
+export const adminApi = {
+  getUsers: () => request('/order/admin/users'),
+}

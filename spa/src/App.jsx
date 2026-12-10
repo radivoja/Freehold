@@ -5,6 +5,10 @@ import Goods from './pages/Goods'
 import Marketplace from './pages/Marketplace'
 import Orders from './pages/Orders'
 import Cart from './pages/Cart'
+import AdminLayout from './pages/admin/AdminLayout'
+import AdminOrders from './pages/admin/AdminOrders'
+import AdminGoods from './pages/admin/AdminGoods'
+import AdminUsers from './pages/admin/AdminUsers'
 
 import Login from './pages/Login'
 import Register from './pages/Register'
@@ -14,6 +18,13 @@ function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
   if (loading) return <div className="center">Loading...</div>
   if (!user) return <Navigate to="/login" replace />
+  return children
+}
+
+function AdminRoute({ children }) {
+  const { role, loading } = useAuth()
+  if (loading) return <div className="center">Loading...</div>
+  if (role !== 'ADMIN') return <Navigate to="/" replace />
   return children
 }
 
@@ -42,6 +53,13 @@ export default function App() {
           <Route path="/marketplace" element={<Marketplace />} />
           <Route path="/orders" element={<Orders />} />
           <Route path="/cart" element={<Cart />} />
+
+          <Route path="/admin" element={<AdminRoute><AdminLayout /></AdminRoute>}>
+            <Route index element={<Navigate to="orders" replace />} />
+            <Route path="orders" element={<AdminOrders />} />
+            <Route path="goods" element={<AdminGoods />} />
+            <Route path="users" element={<AdminUsers />} />
+          </Route>
 
           <Route path="/login" element={<Navigate to="/" replace />} />
         </Routes>

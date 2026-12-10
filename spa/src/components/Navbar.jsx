@@ -18,6 +18,9 @@ export default function Navbar() {
         {role === 'CUSTOMER' && (
           <NavLink to="/cart">Cart{itemCount > 0 && ` (${itemCount})`}</NavLink>
         )}
+        {role === 'ADMIN' && (
+          <NavLink to="/admin">Admin</NavLink>
+        )}
       </div>
       {user && (
         <div className="nav-user">

@@ -164,7 +164,28 @@ tbody tr:hover { background: rgba(201, 165, 90, 0.04); }
 .status-confirmed { background: rgba(76, 175, 80, 0.15); color: var(--success); }
 .status-shipped { background: rgba(201, 165, 90, 0.15); color: var(--accent); }
 .status-delivered { background: rgba(76, 175, 80, 0.25); color: var(--success); }
+.status-pending { background: rgba(139, 143, 163, 0.15); color: var(--muted); }
 .status-cancelled { background: rgba(232, 84, 84, 0.15); color: var(--error); }
+.status-cancelling { background: rgba(232, 84, 84, 0.1); color: var(--error); }
+.status-failed { background: rgba(232, 84, 84, 0.2); color: var(--error); }
+
+/* Admin tabs */
+.admin-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.5rem;
+}
+.admin-tab {
+  padding: 0.4rem 1rem;
+  border-radius: 6px 6px 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  transition: background 0.15s, color 0.15s;
+}
+.admin-tab:hover { color: var(--text); }
+.admin-tab.active { background: var(--border); color: var(--accent); }
 
 /* Forms */
 .form-card {
