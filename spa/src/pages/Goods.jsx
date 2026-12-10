@@ -16,7 +16,7 @@ const SUBCATEGORIES = {
 }
 
 const EMPTY_FORM = {
-  name: '', description: '', subcategory: 'SLJIVOVICA', price: '', quantity: '1', weight: '', origin: '', harvestDate: ''
+  name: '', description: '', subcategory: 'SLJIVOVICA', price: '', quantityAvailable: '1', weight: '', origin: '', harvestDate: ''
 }
 
 const PAGE_SIZE = 10
@@ -78,7 +78,7 @@ export default function Goods() {
       await goodsApi.create({
         ...form,
         price: parseFloat(form.price),
-        quantity: parseInt(form.quantity),
+        quantityAvailable: parseInt(form.quantityAvailable),
         weight: form.weight ? parseFloat(form.weight) : null,
         harvestDate: form.harvestDate || null,
       })
@@ -149,8 +149,8 @@ export default function Goods() {
             </select>
             <input type="number" step="0.01" placeholder="Price (RSD)" required value={form.price}
               onChange={e => updateField('price', e.target.value)} />
-            <input type="number" placeholder="Quantity" required value={form.quantity}
-              onChange={e => updateField('quantity', e.target.value)} />
+            <input type="number" placeholder="Quantity" required value={form.quantityAvailable}
+              onChange={e => updateField('quantityAvailable', e.target.value)} />
             <input type="number" step="0.01" placeholder="Weight (kg)" value={form.weight}
               onChange={e => updateField('weight', e.target.value)} />
             <input placeholder="Origin" value={form.origin}
@@ -198,7 +198,7 @@ export default function Goods() {
               <th>Category</th>
               <th>Subcategory</th>
               <th className="sortable" onClick={() => handleSort('price')}>Price{sortIcon('price')}</th>
-              <th className="sortable" onClick={() => handleSort('quantity')}>Qty{sortIcon('quantity')}</th>
+              <th className="sortable" onClick={() => handleSort('quantityAvailable')}>Qty{sortIcon('quantityAvailable')}</th>
               <th>Origin</th>
               {canManage && <th>Actions</th>}
             </tr>
@@ -215,13 +215,13 @@ export default function Goods() {
                   <td><span className="tag">{g.category}</span></td>
                   <td>{g.subcategory}</td>
                   <td className="num">{g.price?.toFixed(2)} RSD</td>
-                  <td className="num">{g.quantity}</td>
+                  <td className="num">{g.quantityAvailable}</td>
                   <td>{g.origin || '—'}</td>
                   {canManage && (
                     <td style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
                       {sellId === g.id ? (
                         <>
-                          <input type="number" min="1" max={g.quantity} placeholder="Qty"
+                          <input type="number" min="1" max={g.quantityAvailable} placeholder="Qty"
                             value={sellAmount} onChange={e => setSellAmount(e.target.value)}
                             style={{ width: '60px', padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} />
                           <button className="btn-primary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.78rem' }}
@@ -232,7 +232,7 @@ export default function Goods() {
                       ) : (
                         <>
                           <button className="btn-primary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.78rem' }}
-                            onClick={() => setSellId(g.id)} disabled={g.quantity === 0}>Put on Sale</button>
+                            onClick={() => setSellId(g.id)} disabled={g.quantityAvailable === 0}>Put on Sale</button>
                           <button className="btn-danger-sm" onClick={() => handleDelete(g.id)}>Delete</button>
                         </>
                       )}

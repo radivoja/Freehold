@@ -77,7 +77,7 @@ services:
     environment:
       AWS_ENDPOINT: http://ministack:4566
       AWS_REGION: us-east-1
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/freehold_marketplace
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/freehold_goods
       SPRING_DATASOURCE_USERNAME: freehold
       SPRING_DATASOURCE_PASSWORD: freehold
     depends_on:

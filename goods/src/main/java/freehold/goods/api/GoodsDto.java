@@ -20,7 +20,8 @@ public class GoodsDto {
     private GoodsSubcategory subcategory;
     private UUID ownerId;
     private BigDecimal price;
-    private int quantity;
+    private int quantityAvailable;
+    private int quantityForMarket;
     private BigDecimal weight;
     private String origin;
     private LocalDate harvestDate;

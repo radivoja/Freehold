@@ -10,8 +10,8 @@ export default function Marketplace() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [search, setSearch] = useState('')
-  const [sort, setSort] = useState('updateTimestamp')
-  const [direction, setDirection] = useState('desc')
+  const [sort, setSort] = useState('name')
+  const [direction, setDirection] = useState('asc')
   const [page, setPage] = useState(0)
   const [totalPages, setTotalPages] = useState(0)
   const [totalElements, setTotalElements] = useState(0)
@@ -51,7 +51,7 @@ export default function Marketplace() {
   return (
     <div>
       <h1>Marketplace</h1>
-      <p className="muted">Current market prices and stock levels</p>
+      <p className="muted">Browse and buy artisan goods from Serbian landowners</p>
 
       <div className="search-bar">
         <input
@@ -71,28 +71,32 @@ export default function Marketplace() {
         <table>
           <thead>
             <tr>
-              <th className="sortable" onClick={() => handleSort('name')}>Product{sortIcon('name')}</th>
+              <th className="sortable" onClick={() => handleSort('name')}>Name{sortIcon('name')}</th>
               <th>Type</th>
               <th>Seller</th>
               <th className="sortable" onClick={() => handleSort('price')}>Price{sortIcon('price')}</th>
-              <th className="sortable" onClick={() => handleSort('quantity')}>Quantity{sortIcon('quantity')}</th>
-              <th>Last updated</th>
+              <th className="sortable" onClick={() => handleSort('quantityForMarket')}>Qty{sortIcon('quantityForMarket')}</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr><td colSpan={6} className="center">Loading...</td></tr>
             ) : items.length === 0 ? (
-              <tr><td colSpan={6} className="center">No items found</td></tr>
+              <tr><td colSpan={6} className="center">No items on the market yet</td></tr>
             ) : (
               items.map((m, i) => (
-                <tr key={m.goodsId || i}>
+                <tr key={m.id || i}>
                   <td>{m.name}</td>
-                  <td><span className="tag">{m.goodsType?.replace(/_/g, ' ')}</span></td>
-                  <td>{m.sellerId === user?.sub ? 'You' : m.sellerId?.slice(0, 8)}</td>
+                  <td><span className="tag">{m.subcategory?.replace(/_/g, ' ')}</span></td>
+                  <td>{m.sellerName || m.ownerId?.slice(0, 8)}</td>
                   <td className="num">{m.price?.toFixed(2)} RSD</td>
-                  <td className="num">{m.quantity}</td>
-                  <td className="muted">{m.updateTimestamp ? new Date(m.updateTimestamp).toLocaleString() : '—'}</td>
+                  <td className="num">{m.quantityForMarket}</td>
+                  <td>
+                    <button className="btn-primary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.78rem' }}>
+                      Buy
+                    </button>
+                  </td>
                 </tr>
               ))
             )}

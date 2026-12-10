@@ -226,6 +226,14 @@ echo "Created route /goods/{proxy+} (Lambda authorizer)"
 
 $AWS apigatewayv2 create-route \
   --api-id $API_ID \
+  --route-key 'ANY /goods' \
+  --target integrations/$GOODS_INT \
+  --authorization-type CUSTOM \
+  --authorizer-id $AUTHORIZER_ID
+echo "Created route /goods (Lambda authorizer)"
+
+$AWS apigatewayv2 create-route \
+  --api-id $API_ID \
   --route-key 'ANY /marketplace/{proxy+}' \
   --target integrations/$MARKET_INT \
   --authorization-type CUSTOM \

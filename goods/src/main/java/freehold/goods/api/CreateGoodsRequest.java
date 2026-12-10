@@ -12,7 +12,7 @@ public class CreateGoodsRequest {
     private String description;
     private GoodsSubcategory subcategory;
     private BigDecimal price;
-    private int quantity;
+    private int quantityAvailable;
     private BigDecimal weight;
     private String origin;
     private LocalDate harvestDate;

@@ -65,7 +65,7 @@ public class GoodsService {
 
     private Pageable buildPageable(int page, int size, String sort, String direction) {
         Sort.Direction dir = "asc".equalsIgnoreCase(direction) ? Sort.Direction.ASC : Sort.Direction.DESC;
-        return PageRequest.of(page, size, Sort.by(dir, sort));
+        return PageRequest.of(page, size, Sort.by(dir, sort).and(Sort.by(Sort.Direction.ASC, "id")));
     }
 
     public GoodsDto createGoods(CreateGoodsRequest request, UUID ownerId) {
@@ -76,7 +76,7 @@ public class GoodsService {
                 .subcategory(request.getSubcategory())
                 .ownerId(ownerId)
                 .price(request.getPrice())
-                .quantity(request.getQuantity())
+                .quantityAvailable(request.getQuantityAvailable())
                 .weight(request.getWeight())
                 .origin(request.getOrigin())
                 .harvestDate(request.getHarvestDate())
@@ -95,7 +95,7 @@ public class GoodsService {
         goods.setCategory(request.getSubcategory().getCategory());
         goods.setSubcategory(request.getSubcategory());
         goods.setPrice(request.getPrice());
-        goods.setQuantity(request.getQuantity());
+        goods.setQuantityAvailable(request.getQuantityAvailable());
         goods.setWeight(request.getWeight());
         goods.setOrigin(request.getOrigin());
         goods.setHarvestDate(request.getHarvestDate());
@@ -115,7 +115,7 @@ public class GoodsService {
         Optional<Goods> goods = goodsRepository.findById(id);
         if (goods.isPresent()) {
             checkOwnership(goods.get(), userSub, isAdmin);
-            goods.get().setQuantity(goods.get().getQuantity() + amount);
+            goods.get().setQuantityAvailable(goods.get().getQuantityAvailable() + amount);
             goodsRepository.save(goods.get());
         }
     }
@@ -128,8 +128,8 @@ public class GoodsService {
         Optional<Goods> goods = goodsRepository.findById(id);
         if (goods.isPresent()) {
             checkOwnership(goods.get(), userSub, isAdmin);
-            if (goods.get().getQuantity() >= quantity && quantity > 0) {
-                goods.get().setQuantity(goods.get().getQuantity() - quantity);
+            if (goods.get().getQuantityAvailable() >= quantity && quantity > 0) {
+                goods.get().setQuantityAvailable(goods.get().getQuantityAvailable() - quantity);
                 goodsRepository.save(goods.get());
                 return Optional.of(modelMapper.map(goods.get(), GoodsDto.class));
             }
@@ -143,11 +143,12 @@ public class GoodsService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Goods not found"));
         checkOwnership(goods, userSub, isAdmin);
 
-        if (amount <= 0 || goods.getQuantity() < amount) {
+        if (amount <= 0 || goods.getQuantityAvailable() < amount) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Invalid quantity");
         }
 
-        goods.setQuantity(goods.getQuantity() - amount);
+        goods.setQuantityAvailable(goods.getQuantityAvailable() - amount);
+        goods.setQuantityForMarket(goods.getQuantityForMarket() + amount);
         goodsRepository.save(goods);
 
         return modelMapper.map(goods, GoodsDto.class);

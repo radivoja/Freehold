@@ -58,8 +58,8 @@ public class GoodsSeeder implements CommandLineRunner {
             long start = System.currentTimeMillis();
 
             conn.setAutoCommit(false);
-            String sql = "INSERT INTO goods (id, name, description, category, subcategory, owner_id, price, quantity, weight, origin, harvest_date, created_at) "
-                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())";
+            String sql = "INSERT INTO goods (id, name, description, category, subcategory, owner_id, price, quantity_available, quantity_for_market, weight, origin, harvest_date, created_at) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, NOW())";
 
             Faker faker = new Faker();
             ThreadLocalRandom random = ThreadLocalRandom.current();

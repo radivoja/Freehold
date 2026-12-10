@@ -45,8 +45,11 @@ public class Goods {
     @Column(nullable = false, precision = 10, scale = 2)
     private BigDecimal price;
 
-    @Column(nullable = false)
-    private int quantity;
+    @Column(name = "quantity_available", nullable = false)
+    private int quantityAvailable;
+
+    @Column(name = "quantity_for_market", nullable = false)
+    private int quantityForMarket;
 
     @Column(precision = 8, scale = 2)
     private BigDecimal weight;
