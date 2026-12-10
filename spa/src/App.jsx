@@ -4,7 +4,7 @@ import Home from './pages/Home'
 import Goods from './pages/Goods'
 import Marketplace from './pages/Marketplace'
 import Orders from './pages/Orders'
-import Notifications from './pages/Notifications'
+
 import Login from './pages/Login'
 import Register from './pages/Register'
 import { useAuth } from './auth/AuthContext'
@@ -40,7 +40,7 @@ export default function App() {
           <Route path="/goods" element={<Goods />} />
           <Route path="/marketplace" element={<Marketplace />} />
           <Route path="/orders" element={<Orders />} />
-          <Route path="/notifications" element={<Notifications />} />
+
           <Route path="/login" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

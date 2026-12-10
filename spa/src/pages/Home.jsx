@@ -18,10 +18,7 @@ export default function Home() {
           <h2>Orders</h2>
           <p>Place and track your orders</p>
         </Link>
-        <Link to="/notifications" className="home-card">
-          <h2>Notifications</h2>
-          <p>Order updates and alerts</p>
-        </Link>
+
       </div>
     </div>
   )

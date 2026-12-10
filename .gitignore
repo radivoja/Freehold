@@ -33,3 +33,4 @@ replay_pid*
 
 # MiniStack runtime config (regenerated on every docker compose up)
 ministack/cognito-config.env
+.claude/CLAUDE.md

@@ -1,12 +1,9 @@
 package freehold.production.goods.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import freehold.production.goods.api.CreateGoodsRequest;
 import freehold.production.goods.api.GoodsDto;
 import freehold.production.goods.domain.Goods;
 import freehold.production.goods.domain.GoodsRepository;
-import freehold.production.messaging.GoodsListingPublisher;
-import freehold.production.messaging.event.GoodsListedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -27,7 +24,6 @@ import java.util.UUID;
 public class GoodsService {
     private final GoodsRepository goodsRepository;
     private final ModelMapper modelMapper;
-    private final GoodsListingPublisher goodsListingPublisher;
 
     public GoodsDto getGoods(UUID id) {
         Optional<Goods> goods = goodsRepository.findById(id);
@@ -127,18 +123,7 @@ public class GoodsService {
         }
 
         goods.setQuantity(goods.getQuantity() - amount);
-        // Flush first so a database failure surfaces before the message is sent.
-        goodsRepository.saveAndFlush(goods);
-
-        try {
-            goodsListingPublisher.publish(new GoodsListedEvent(
-                    goods.getId(), goods.getOwnerId(), goods.getName(),
-                    goods.getSubcategory().name(), amount, goods.getPrice()));
-        } catch (JsonProcessingException | RuntimeException e) {
-            log.error("Failed to publish goods listing for {}", goods.getSubcategory(), e);
-            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "Could not list goods on the marketplace, stock unchanged");
-        }
+        goodsRepository.save(goods);
 
         return modelMapper.map(goods, GoodsDto.class);
     }

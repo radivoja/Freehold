@@ -34,7 +34,4 @@ export const orderApi = {
   updateStatus: (id, status) => request(`/order/orders/${id}/status?status=${status}`, { method: 'PATCH' }),
 }
 
-export const notificationApi = {
-  getAll: () => request('/notification/notifications'),
-  getCount: () => request('/notification/notifications/count'),
-}
+

@@ -95,12 +95,6 @@ done
 echo "SEED_LANDOWNER_IDS=$LANDOWNER_IDS" >> /init/cognito-config.env
 echo "Wrote landowner IDs for seeding: $LANDOWNER_IDS"
 
-# SQS Queues
-$AWS sqs create-queue --queue-name production-orders
-$AWS sqs create-queue --queue-name production-results
-$AWS sqs create-queue --queue-name goods-listings
-echo "Created SQS queues"
-
 # DynamoDB Tables (idempotent)
 $AWS dynamodb create-table --table-name audit-log \
   --attribute-definitions AttributeName=pk,AttributeType=S AttributeName=sk,AttributeType=S \
@@ -120,8 +114,7 @@ $AWS dynamodb put-item --table-name rbac-permissions --item '{
     {"S": "PUT /production/*"},
     {"S": "POST /production/*"},
     {"S": "DELETE /production/*"},
-    {"S": "GET /marketplace/*"},
-    {"S": "GET /notification/*"}
+    {"S": "GET /marketplace/*"}
   ]}
 }'
 $AWS dynamodb put-item --table-name rbac-permissions --item '{
@@ -129,7 +122,6 @@ $AWS dynamodb put-item --table-name rbac-permissions --item '{
   "routes": {"L": [
     {"S": "GET /production/*"},
     {"S": "GET /marketplace/*"},
-    {"S": "GET /notification/*"},
     {"S": "POST /order/*"},
     {"S": "GET /order/*"}
   ]}
@@ -159,22 +151,6 @@ $AWS s3api put-bucket-policy --bucket freehold-spa --policy '{
   }]
 }'
 echo "S3 ready"
-
-# SNS Topics (idempotent)
-TOPIC_ARN=$($AWS sns create-topic --name order-notifications --query 'TopicArn' --output text)
-echo "Created SNS topic: $TOPIC_ARN"
-
-# Notification queue + subscribe to SNS
-$AWS sqs create-queue --queue-name notification-queue
-QUEUE_ARN=$($AWS sqs get-queue-attributes \
-  --queue-url http://localhost:4566/000000000000/notification-queue \
-  --attribute-names QueueArn \
-  --query 'Attributes.QueueArn' --output text)
-$AWS sns subscribe \
-  --topic-arn $TOPIC_ARN \
-  --protocol sqs \
-  --notification-endpoint $QUEUE_ARN
-echo "Subscribed notification-queue to SNS topic"
 
 # API Gateway v2 (HTTP API)
 API_ID=$($AWS apigatewayv2 create-api \
@@ -213,16 +189,6 @@ ORDER_INT=$($AWS apigatewayv2 create-integration \
   --payload-format-version 1.0 \
   --query 'IntegrationId' --output text)
 echo "Created Order integration: $ORDER_INT"
-
-# Integration: Notification service
-NOTIF_INT=$($AWS apigatewayv2 create-integration \
-  --api-id $API_ID \
-  --integration-type HTTP_PROXY \
-  --integration-method ANY \
-  --integration-uri http://notification:8092 \
-  --payload-format-version 1.0 \
-  --query 'IntegrationId' --output text)
-echo "Created Notification integration: $NOTIF_INT"
 
 # Lambda Authorizer function
 python3 -c "import zipfile; z=zipfile.ZipFile('/tmp/authorizer.zip','w'); z.write('/lambda/authorizer/index.py','index.py'); z.close()"
@@ -273,14 +239,6 @@ $AWS apigatewayv2 create-route \
   --authorization-type CUSTOM \
   --authorizer-id $AUTHORIZER_ID
 echo "Created route /order/{proxy+} (Lambda authorizer)"
-
-$AWS apigatewayv2 create-route \
-  --api-id $API_ID \
-  --route-key 'ANY /notification/{proxy+}' \
-  --target integrations/$NOTIF_INT \
-  --authorization-type CUSTOM \
-  --authorizer-id $AUTHORIZER_ID
-echo "Created route /notification/{proxy+} (Lambda authorizer)"
 
 # CloudFront distribution for SPA
 CF_ID=$($AWS cloudfront create-distribution \

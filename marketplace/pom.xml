@@ -57,12 +57,6 @@
 			<version>3.2.0</version>
 		</dependency>
 
-		<!-- AWS SQS -->
-		<dependency>
-			<groupId>software.amazon.awssdk</groupId>
-			<artifactId>sqs</artifactId>
-		</dependency>
-
 		<!-- AWS DynamoDB -->
 		<dependency>
 			<groupId>software.amazon.awssdk</groupId>
@@ -73,12 +67,6 @@
 		<dependency>
 			<groupId>software.amazon.awssdk</groupId>
 			<artifactId>s3</artifactId>
-		</dependency>
-
-		<!-- AWS SNS -->
-		<dependency>
-			<groupId>software.amazon.awssdk</groupId>
-			<artifactId>sns</artifactId>
 		</dependency>
 
 		<!-- AWS CloudWatch -->

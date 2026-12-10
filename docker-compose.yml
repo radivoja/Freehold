@@ -103,19 +103,6 @@ services:
       postgres:
         condition: service_healthy
 
-  notification:
-    build:
-      context: ./notification
-    ports:
-      - "8092:8092"
-    environment:
-      AWS_ENDPOINT: http://ministack:4566
-      AWS_REGION: us-east-1
-      SQS_NOTIFICATION_QUEUE: notification-queue
-    depends_on:
-      ministack-init:
-        condition: service_completed_successfully
-
   spa:
     build:
       context: ./spa
@@ -127,7 +114,6 @@ services:
       - production
       - marketplace
       - order
-      - notification
 
   pgadmin:
     image: dpage/pgadmin4:8.13
@@ -146,23 +132,6 @@ services:
       - ./pgadmin/pgpass:/pgpass-src:ro
     depends_on:
       postgres:
-        condition: service_healthy
-
-  grafana:
-    image: grafana/grafana:10.4.0
-    container_name: grafana
-    ports:
-      - "3001:3000"
-    environment:
-      GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
-      GF_AUTH_ANONYMOUS_ENABLED: "true"
-      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
-    volumes:
-      - ./grafana/provisioning:/etc/grafana/provisioning
-      - ./grafana/dashboards:/var/lib/grafana/dashboards
-    depends_on:
-      ministack:
         condition: service_healthy
 
 volumes:

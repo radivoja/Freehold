@@ -59,8 +59,6 @@ The Lambda Authorizer validates JWT signatures, reads `cognito:groups` from the 
 - DynamoDB (RBAC permissions table, audit logging)
 - CloudWatch (metrics)
 
-**Monitoring:** Grafana 10.4 with CloudWatch datasource
-
 **Infrastructure:** Docker Compose, nginx, Maven
 
 ## Prerequisites
@@ -80,10 +78,8 @@ docker compose up --build
 | http://localhost:3000 | SPA |
 | http://localhost:8090 | Production API |
 | http://localhost:8091 | Marketplace API |
-| http://localhost:8092 | Notification API |
 | http://localhost:8093 | Order API |
 | http://localhost:4566 | MiniStack (AWS emulator) |
-| http://localhost:3001 | Grafana (admin/admin) |
 | http://localhost:5050 | pgAdmin (admin@freehold.com/admin) |
 
 ## SPA Development
@@ -201,11 +197,9 @@ Freehold/
 ├── production/          Java/Maven - Goods inventory service
 ├── marketplace/         Java/Maven - Marketplace service
 ├── order/               Kotlin/Maven - Order service
-├── notification/        Python/FastAPI - Notification service
 ├── spa/                 React/Vite - Frontend
-├── ministack/           AWS init scripts (Cognito, Lambda, API Gateway, SQS, DynamoDB, S3)
+├── ministack/           AWS init scripts (Cognito, Lambda, API Gateway, DynamoDB, S3)
 ├── postgres/            Database init SQL
-├── grafana/             Dashboards and provisioning
 └── docker-compose.yml   Service orchestration
 ```
 

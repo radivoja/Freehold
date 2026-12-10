@@ -63,12 +63,6 @@
 			<version>3.2.0</version>
 		</dependency>
 
-		<!-- AWS SQS -->
-		<dependency>
-			<groupId>software.amazon.awssdk</groupId>
-			<artifactId>sqs</artifactId>
-		</dependency>
-
 		<!-- AWS DynamoDB -->
 		<dependency>
 			<groupId>software.amazon.awssdk</groupId>
