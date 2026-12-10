@@ -1,7 +1,7 @@
-package freehold.marketplace.trading.api;
+package freehold.marketplace.api;
 
-import freehold.marketplace.trading.domain.GoodsSubcategory;
-import freehold.marketplace.trading.service.MarketGoodsService;
+import freehold.marketplace.domain.GoodsSubcategory;
+import freehold.marketplace.service.MarketGoodsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;

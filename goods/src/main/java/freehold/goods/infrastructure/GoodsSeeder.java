@@ -1,7 +1,7 @@
-package freehold.goods.goods.infrastructure;
+package freehold.goods.infrastructure;
 
-import freehold.goods.goods.domain.GoodsCategory;
-import freehold.goods.goods.domain.GoodsSubcategory;
+import freehold.goods.domain.GoodsCategory;
+import freehold.goods.domain.GoodsSubcategory;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.datafaker.Faker;

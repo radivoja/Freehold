@@ -1,4 +1,4 @@
-package freehold.marketplace.trading.domain;
+package freehold.marketplace.domain;
 
 public enum GoodsCategory {
     RAKIJA,

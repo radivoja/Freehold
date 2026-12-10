@@ -1,8 +1,8 @@
-package freehold.marketplace.trading.service;
+package freehold.marketplace.service;
 
-import freehold.marketplace.trading.domain.GoodsSubcategory;
-import freehold.marketplace.trading.domain.MarketGoods;
-import freehold.marketplace.trading.api.MarketGoodsDto;
+import freehold.marketplace.domain.GoodsSubcategory;
+import freehold.marketplace.domain.MarketGoods;
+import freehold.marketplace.api.MarketGoodsDto;
 import org.springframework.data.domain.Page;
 
 import java.util.List;

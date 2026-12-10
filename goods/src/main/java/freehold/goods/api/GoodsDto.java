@@ -1,7 +1,7 @@
-package freehold.goods.goods.api;
+package freehold.goods.api;
 
-import freehold.goods.goods.domain.GoodsCategory;
-import freehold.goods.goods.domain.GoodsSubcategory;
+import freehold.goods.domain.GoodsCategory;
+import freehold.goods.domain.GoodsSubcategory;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 

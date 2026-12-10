@@ -1,9 +1,9 @@
-package freehold.goods.goods.service;
+package freehold.goods.service;
 
-import freehold.goods.goods.api.CreateGoodsRequest;
-import freehold.goods.goods.api.GoodsDto;
-import freehold.goods.goods.domain.Goods;
-import freehold.goods.goods.domain.GoodsRepository;
+import freehold.goods.api.CreateGoodsRequest;
+import freehold.goods.api.GoodsDto;
+import freehold.goods.domain.Goods;
+import freehold.goods.domain.GoodsRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;

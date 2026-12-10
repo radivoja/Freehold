@@ -1,4 +1,4 @@
-package freehold.goods.goods.domain;
+package freehold.goods.domain;
 
 import java.util.EnumMap;
 import java.util.EnumSet;

@@ -1,6 +1,6 @@
-package freehold.marketplace.trading.api;
+package freehold.marketplace.api;
 
-import freehold.marketplace.trading.domain.GoodsSubcategory;
+import freehold.marketplace.domain.GoodsSubcategory;
 import lombok.Data;
 
 import java.sql.Timestamp;

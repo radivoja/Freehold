@@ -1,6 +1,6 @@
-package freehold.goods.goods.api;
+package freehold.goods.api;
 
-import freehold.goods.goods.domain.GoodsSubcategory;
+import freehold.goods.domain.GoodsSubcategory;
 import lombok.Data;
 
 import java.math.BigDecimal;

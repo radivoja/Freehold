@@ -1,4 +1,4 @@
-package freehold.goods.goods.domain;
+package freehold.goods.domain;
 
 public enum GoodsCategory {
     RAKIJA,

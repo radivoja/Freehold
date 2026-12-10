@@ -1,9 +1,9 @@
-package freehold.marketplace.trading.service;
+package freehold.marketplace.service;
 
-import freehold.marketplace.trading.domain.GoodsSubcategory;
-import freehold.marketplace.trading.domain.MarketGoods;
-import freehold.marketplace.trading.domain.MarketGoodsRepository;
-import freehold.marketplace.trading.api.MarketGoodsDto;
+import freehold.marketplace.domain.GoodsSubcategory;
+import freehold.marketplace.domain.MarketGoods;
+import freehold.marketplace.domain.MarketGoodsRepository;
+import freehold.marketplace.api.MarketGoodsDto;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;

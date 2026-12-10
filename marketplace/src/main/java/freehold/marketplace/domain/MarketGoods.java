@@ -1,4 +1,4 @@
-package freehold.marketplace.trading.domain;
+package freehold.marketplace.domain;
 
 
 import jakarta.persistence.Column;

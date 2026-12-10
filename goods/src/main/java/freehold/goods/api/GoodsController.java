@@ -1,6 +1,6 @@
-package freehold.goods.goods.api;
+package freehold.goods.api;
 
-import freehold.goods.goods.service.GoodsService;
+import freehold.goods.service.GoodsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
