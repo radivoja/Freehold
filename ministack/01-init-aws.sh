@@ -60,7 +60,7 @@ $AWS cognito-idp update-user-pool \
 echo "Attached post-confirmation trigger to User Pool"
 
 # Test users
-for USER_EMAIL in landowner@freehold.com landowner2@freehold.com landowner3@freehold.com customer@freehold.com admin@freehold.com; do
+for USER_EMAIL in landowner@freehold.com landowner2@freehold.com landowner3@freehold.com customer@freehold.com customer2@freehold.com customer3@freehold.com admin@freehold.com; do
   $AWS cognito-idp admin-create-user \
     --user-pool-id $POOL_ID \
     --username "$USER_EMAIL" \
@@ -80,8 +80,10 @@ $AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username land
 $AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username landowner2@freehold.com --group-name LANDOWNER
 $AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username landowner3@freehold.com --group-name LANDOWNER
 $AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username customer@freehold.com --group-name CUSTOMER
+$AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username customer2@freehold.com --group-name CUSTOMER
+$AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username customer3@freehold.com --group-name CUSTOMER
 $AWS cognito-idp admin-add-user-to-group --user-pool-id $POOL_ID --username admin@freehold.com --group-name ADMIN
-echo "Created test users (password: 111111): landowner/landowner2/landowner3/customer/admin @freehold.com"
+echo "Created test users (password: 111111): landowner/landowner2/landowner3/customer/customer2/customer3/admin @freehold.com"
 
 # Hand the landowner IDs (Cognito sub) to the goods seeder so seeded goods belong to real users
 LANDOWNER_IDS=""
@@ -123,7 +125,9 @@ $AWS dynamodb put-item --table-name rbac-permissions --item '{
     {"S": "GET /goods/*"},
     {"S": "GET /marketplace/*"},
     {"S": "POST /order/*"},
-    {"S": "GET /order/*"}
+    {"S": "GET /order/*"},
+    {"S": "PATCH /order/*"},
+    {"S": "DELETE /order/*"}
   ]}
 }'
 $AWS dynamodb put-item --table-name rbac-permissions --item '{

@@ -97,6 +97,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/freehold_order
       SPRING_DATASOURCE_USERNAME: freehold
       SPRING_DATASOURCE_PASSWORD: freehold
+      GOODS_SERVICE_URL: http://goods:8090/goods
     depends_on:
       ministack-init:
         condition: service_completed_successfully

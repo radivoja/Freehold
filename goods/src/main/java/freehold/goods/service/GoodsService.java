@@ -2,6 +2,8 @@ package freehold.goods.service;
 
 import freehold.goods.api.CreateGoodsRequest;
 import freehold.goods.api.GoodsDto;
+import freehold.goods.api.ReserveRequest;
+import freehold.goods.api.ReserveResponse;
 import freehold.goods.domain.Goods;
 import freehold.goods.domain.GoodsRepository;
 import lombok.RequiredArgsConstructor;
@@ -152,6 +154,33 @@ public class GoodsService {
         goodsRepository.save(goods);
 
         return modelMapper.map(goods, GoodsDto.class);
+    }
+
+    @Transactional
+    public ReserveResponse reserve(ReserveRequest request) {
+        for (ReserveRequest.ReserveItem item : request.getItems()) {
+            int updated = goodsRepository.reduceQuantityForMarket(item.getGoodsId(), item.getQuantity());
+            if (updated == 0) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        buildReserveFailureMessage(item.getGoodsId(), item.getQuantity()));
+            }
+        }
+        return new ReserveResponse(true, null, null, 0);
+    }
+
+    @Transactional
+    public void restore(ReserveRequest request) {
+        for (ReserveRequest.ReserveItem item : request.getItems()) {
+            goodsRepository.restoreQuantityForMarket(item.getGoodsId(), item.getQuantity());
+        }
+    }
+
+    private String buildReserveFailureMessage(UUID goodsId, int requested) {
+        Goods goods = goodsRepository.findById(goodsId).orElse(null);
+        if (goods == null) {
+            return "Goods not found: " + goodsId;
+        }
+        return goods.getName() + " — only " + goods.getQuantityForMarket() + " available, requested " + requested;
     }
 
     private void checkOwnership(Goods goods, String userSub, boolean isAdmin) {

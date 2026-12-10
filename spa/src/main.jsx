@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import { AuthProvider } from './auth/AuthContext'
+import { CartProvider } from './cart/CartContext'
 import { loadCognitoConfig } from './auth/cognitoConfig'
 import './index.css'
 
@@ -11,7 +12,9 @@ loadCognitoConfig().then(() => {
     <React.StrictMode>
       <BrowserRouter>
         <AuthProvider>
-          <App />
+          <CartProvider>
+            <App />
+          </CartProvider>
         </AuthProvider>
       </BrowserRouter>
     </React.StrictMode>

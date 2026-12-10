@@ -29,6 +29,8 @@ public class SecurityConfig {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.GET, "/goods/**").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/reserve").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/restore").permitAll()
                         .anyRequest().hasAnyRole("LANDOWNER", "ADMIN"))
                 .oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt ->
                         jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));

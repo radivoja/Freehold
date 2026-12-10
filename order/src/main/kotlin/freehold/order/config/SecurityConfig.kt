@@ -24,7 +24,7 @@ class SecurityConfig {
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
             .authorizeHttpRequests {
                 it.requestMatchers(HttpMethod.POST, "/orders/**").hasAnyRole("CUSTOMER", "ADMIN")
-                it.requestMatchers(HttpMethod.PATCH, "/orders/**").hasAnyRole("ADMIN")
+                it.requestMatchers(HttpMethod.PATCH, "/orders/**").hasAnyRole("CUSTOMER", "ADMIN")
                 it.requestMatchers(HttpMethod.GET, "/orders/**").authenticated()
                 it.anyRequest().authenticated()
             }

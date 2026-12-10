@@ -1,11 +1,13 @@
 import { useState, useEffect, useCallback } from 'react'
 import { marketplaceApi } from '../api'
 import { useAuth } from '../auth/AuthContext'
+import { useCart } from '../cart/CartContext'
 
 const PAGE_SIZE = 10
 
 export default function Marketplace() {
-  const { user } = useAuth()
+  const { role } = useAuth()
+  const { addItem } = useCart()
   const [items, setItems] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
@@ -76,14 +78,14 @@ export default function Marketplace() {
               <th>Seller</th>
               <th className="sortable" onClick={() => handleSort('price')}>Price{sortIcon('price')}</th>
               <th className="sortable" onClick={() => handleSort('quantityForMarket')}>Qty{sortIcon('quantityForMarket')}</th>
-              <th>Actions</th>
+              {role === 'CUSTOMER' && <th>Actions</th>}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={6} className="center">Loading...</td></tr>
+              <tr><td colSpan={role === 'CUSTOMER' ? 6 : 5} className="center">Loading...</td></tr>
             ) : items.length === 0 ? (
-              <tr><td colSpan={6} className="center">No items on the market yet</td></tr>
+              <tr><td colSpan={role === 'CUSTOMER' ? 6 : 5} className="center">No items on the market yet</td></tr>
             ) : (
               items.map((m, i) => (
                 <tr key={m.id || i}>
@@ -92,11 +94,17 @@ export default function Marketplace() {
                   <td>{m.sellerName || m.ownerId?.slice(0, 8)}</td>
                   <td className="num">{m.price?.toFixed(2)} RSD</td>
                   <td className="num">{m.quantityForMarket}</td>
-                  <td>
-                    <button className="btn-primary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.78rem' }}>
-                      Buy
-                    </button>
-                  </td>
+                  {role === 'CUSTOMER' && (
+                    <td>
+                      <button
+                        className="btn-primary"
+                        style={{ padding: '0.2rem 0.5rem', fontSize: '0.78rem' }}
+                        onClick={() => addItem({ id: m.id, name: m.name, sellerId: m.ownerId, price: m.price })}
+                      >
+                        Add to Cart
+                      </button>
+                    </td>
+                  )}
                 </tr>
               ))
             )}

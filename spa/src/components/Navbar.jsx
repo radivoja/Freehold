@@ -1,8 +1,10 @@
 import { NavLink } from 'react-router-dom'
 import { useAuth } from '../auth/AuthContext'
+import { useCart } from '../cart/CartContext'
 
 export default function Navbar() {
   const { user, role, logout } = useAuth()
+  const { itemCount } = useCart()
 
   return (
     <nav className="navbar">
@@ -12,6 +14,9 @@ export default function Navbar() {
         <NavLink to="/marketplace">Marketplace</NavLink>
         {(role === 'CUSTOMER' || role === 'ADMIN') && (
           <NavLink to="/orders">Orders</NavLink>
+        )}
+        {role === 'CUSTOMER' && (
+          <NavLink to="/cart">Cart{itemCount > 0 && ` (${itemCount})`}</NavLink>
         )}
       </div>
       {user && (

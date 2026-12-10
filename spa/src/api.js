@@ -8,7 +8,14 @@ async function request(path, options = {}) {
   if (token) headers['Authorization'] = `Bearer ${token}`
 
   const res = await fetch(`${BASE}${path}`, { headers, ...options })
-  if (!res.ok) throw new Error(`${res.status} ${res.statusText}`)
+  if (!res.ok) {
+    let msg = `${res.status} ${res.statusText}`
+    try {
+      const body = await res.json()
+      if (body.message) msg = body.message
+    } catch {}
+    throw new Error(msg)
+  }
   if (res.status === 204) return null
   return res.json()
 }
@@ -36,9 +43,18 @@ export const marketplaceApi = {
   getByType: (type) => request(`/marketplace/market/${type}`),
 }
 
+export const cartApi = {
+  get: (customerId) => request(`/order/cart/${customerId}`),
+  add: (item) => request('/order/cart', { method: 'POST', body: JSON.stringify(item) }),
+  updateQuantity: (id, quantity) => request(`/order/cart/${id}?quantity=${quantity}`, { method: 'PATCH' }),
+  remove: (id) => request(`/order/cart/${id}`, { method: 'DELETE' }),
+  clear: (customerId) => request(`/order/cart/clear/${customerId}`, { method: 'DELETE' }),
+}
+
 export const orderApi = {
   getAll: (params = {}) => request(`/order/orders${buildQuery(params)}`),
   getById: (id) => request(`/order/orders/${id}`),
   create: (order) => request('/order/orders', { method: 'POST', body: JSON.stringify(order) }),
+  cancel: (id) => request(`/order/orders/${id}/cancel`, { method: 'PATCH' }),
   updateStatus: (id, status) => request(`/order/orders/${id}/status?status=${status}`, { method: 'PATCH' }),
 }

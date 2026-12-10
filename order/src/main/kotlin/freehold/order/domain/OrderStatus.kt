@@ -1,9 +1,12 @@
 package freehold.order.domain
 
 enum class OrderStatus {
+    PENDING,
     PLACED,
     CONFIRMED,
     SHIPPED,
     DELIVERED,
-    CANCELLED
+    CANCELLING,
+    CANCELLED,
+    FAILED
 }

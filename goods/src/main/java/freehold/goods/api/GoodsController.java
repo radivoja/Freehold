@@ -1,5 +1,7 @@
 package freehold.goods.api;
 
+import freehold.goods.api.ReserveRequest;
+import freehold.goods.api.ReserveResponse;
 import freehold.goods.service.GoodsService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -63,6 +65,18 @@ public class GoodsController {
             @AuthenticationPrincipal Jwt jwt) {
         goodsService.deleteGoods(id, jwt.getSubject(), hasRole(jwt, "ADMIN"));
         return new ResponseEntity<>(HttpStatus.NO_CONTENT);
+    }
+
+    @PostMapping("/reserve")
+    public ResponseEntity<ReserveResponse> reserve(@RequestBody ReserveRequest request) {
+        ReserveResponse response = goodsService.reserve(request);
+        return new ResponseEntity<>(response, HttpStatus.OK);
+    }
+
+    @PostMapping("/restore")
+    public ResponseEntity<Void> restore(@RequestBody ReserveRequest request) {
+        goodsService.restore(request);
+        return new ResponseEntity<>(HttpStatus.OK);
     }
 
     @PutMapping("/{id}/produce/{amount}")

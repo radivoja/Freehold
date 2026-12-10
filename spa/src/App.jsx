@@ -4,6 +4,7 @@ import Home from './pages/Home'
 import Goods from './pages/Goods'
 import Marketplace from './pages/Marketplace'
 import Orders from './pages/Orders'
+import Cart from './pages/Cart'
 
 import Login from './pages/Login'
 import Register from './pages/Register'
@@ -40,6 +41,7 @@ export default function App() {
           <Route path="/goods" element={<Goods />} />
           <Route path="/marketplace" element={<Marketplace />} />
           <Route path="/orders" element={<Orders />} />
+          <Route path="/cart" element={<Cart />} />
 
           <Route path="/login" element={<Navigate to="/" replace />} />
         </Routes>

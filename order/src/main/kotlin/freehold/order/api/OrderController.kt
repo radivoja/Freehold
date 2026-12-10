@@ -21,14 +21,10 @@ class OrderController(private val orderService: OrderService) {
         orderService.getOrder(id)
 
     @GetMapping
-    fun getAllOrders(
-        @RequestParam(defaultValue = "0") page: Int,
-        @RequestParam(defaultValue = "10") size: Int,
-        @RequestParam(defaultValue = "createdAt") sort: String,
-        @RequestParam(defaultValue = "desc") direction: String,
-        @RequestParam(required = false) search: String?
-    ): Page<OrderResponse> =
-        orderService.searchAll(search, page, size, sort, direction)
+    fun getAllOrders(@RequestParam(defaultValue = "0") page: Int, @RequestParam(defaultValue = "10") size: Int,
+        @RequestParam(defaultValue = "createdAt") sort: String, @RequestParam(defaultValue = "desc") direction: String,
+        @RequestParam(required = false) search: String?):
+            Page<OrderResponse> = orderService.searchAll(search, page, size, sort, direction)
 
     @GetMapping("/customer/{customerId}")
     fun getOrdersByCustomer(@PathVariable customerId: UUID): List<OrderResponse> =
@@ -39,4 +35,8 @@ class OrderController(private val orderService: OrderService) {
         @PathVariable id: UUID,
         @RequestParam status: OrderStatus
     ): OrderResponse = orderService.updateStatus(id, status)
+
+    @PatchMapping("/{id}/cancel")
+    fun cancelOrder(@PathVariable id: UUID): OrderResponse =
+        orderService.cancelOrder(id)
 }
