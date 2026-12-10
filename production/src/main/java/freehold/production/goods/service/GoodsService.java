@@ -8,6 +8,10 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -41,6 +45,27 @@ public class GoodsService {
     public List<GoodsDto> getGoodsByOwner(UUID ownerId) {
         Type listType = new TypeToken<List<GoodsDto>>() {}.getType();
         return modelMapper.map(goodsRepository.findByOwnerId(ownerId), listType);
+    }
+
+    public Page<GoodsDto> searchAll(String search, int page, int size, String sort, String direction) {
+        Pageable pageable = buildPageable(page, size, sort, direction);
+        Page<Goods> result = (search == null || search.isBlank())
+                ? goodsRepository.findAll(pageable)
+                : goodsRepository.findByNameContainingIgnoreCase(search, pageable);
+        return result.map(g -> modelMapper.map(g, GoodsDto.class));
+    }
+
+    public Page<GoodsDto> searchByOwner(UUID ownerId, String search, int page, int size, String sort, String direction) {
+        Pageable pageable = buildPageable(page, size, sort, direction);
+        Page<Goods> result = (search == null || search.isBlank())
+                ? goodsRepository.findByOwnerId(ownerId, pageable)
+                : goodsRepository.findByOwnerIdAndNameContainingIgnoreCase(ownerId, search, pageable);
+        return result.map(g -> modelMapper.map(g, GoodsDto.class));
+    }
+
+    private Pageable buildPageable(int page, int size, String sort, String direction) {
+        Sort.Direction dir = "asc".equalsIgnoreCase(direction) ? Sort.Direction.ASC : Sort.Direction.DESC;
+        return PageRequest.of(page, size, Sort.by(dir, sort));
     }
 
     public GoodsDto createGoods(CreateGoodsRequest request, UUID ownerId) {

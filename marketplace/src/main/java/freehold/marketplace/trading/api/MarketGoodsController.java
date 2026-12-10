@@ -3,6 +3,7 @@ package freehold.marketplace.trading.api;
 import freehold.marketplace.trading.domain.GoodsSubcategory;
 import freehold.marketplace.trading.service.MarketGoodsService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -23,8 +24,13 @@ public class MarketGoodsController {
     }
 
     @GetMapping
-    public ResponseEntity<List<MarketGoodsDto>> getAllGoods(){
-        return new ResponseEntity(marketGoodsService.getAllGoods(), HttpStatus.OK);
+    public ResponseEntity<Page<MarketGoodsDto>> getAllGoods(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "updateTimestamp") String sort,
+            @RequestParam(defaultValue = "desc") String direction,
+            @RequestParam(required = false) String search){
+        return new ResponseEntity<>(marketGoodsService.searchAll(search, page, size, sort, direction), HttpStatus.OK);
     }
 
     @PutMapping("/sell/{goodsId}")

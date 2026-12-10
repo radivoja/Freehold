@@ -25,8 +25,8 @@ import java.util.concurrent.ThreadLocalRandom;
 @RequiredArgsConstructor
 public class GoodsSeeder implements CommandLineRunner {
 
-    private static final int TOTAL_ROWS = 1_000;
-    private static final int BATCH_SIZE = 500;
+    private static final int TOTAL_ROWS = 100;
+    private static final int BATCH_SIZE = 100;
 
     private static final GoodsSubcategory[] SUBCATEGORIES = GoodsSubcategory.values();
     private static final String[] SERBIAN_ORIGINS = {
@@ -58,8 +58,8 @@ public class GoodsSeeder implements CommandLineRunner {
             long start = System.currentTimeMillis();
 
             conn.setAutoCommit(false);
-            String sql = "INSERT INTO goods (id, name, description, category, subcategory, owner_id, price, quantity, weight, origin, harvest_date) "
-                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            String sql = "INSERT INTO goods (id, name, description, category, subcategory, owner_id, price, quantity, weight, origin, harvest_date, created_at) "
+                    + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())";
 
             Faker faker = new Faker();
             ThreadLocalRandom random = ThreadLocalRandom.current();

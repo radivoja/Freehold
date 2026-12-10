@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { goodsApi } from '../api'
 import { useAuth } from '../auth/AuthContext'
 
@@ -16,8 +16,10 @@ const SUBCATEGORIES = {
 }
 
 const EMPTY_FORM = {
-  name: '', description: '', subcategory: 'SLJIVOVICA', price: '', quantity: '', weight: '', origin: '', harvestDate: ''
+  name: '', description: '', subcategory: 'SLJIVOVICA', price: '', quantity: '1', weight: '', origin: '', harvestDate: ''
 }
+
+const PAGE_SIZE = 10
 
 export default function Goods() {
   const { role } = useAuth()
@@ -30,16 +32,43 @@ export default function Goods() {
   const [submitting, setSubmitting] = useState(false)
   const [sellId, setSellId] = useState(null)
   const [sellAmount, setSellAmount] = useState('')
+  const [search, setSearch] = useState('')
+  const [sort, setSort] = useState('createdAt')
+  const [direction, setDirection] = useState('desc')
+  const [page, setPage] = useState(0)
+  const [totalPages, setTotalPages] = useState(0)
+  const [totalElements, setTotalElements] = useState(0)
 
   const canManage = role === 'LANDOWNER' || role === 'ADMIN'
 
-  useEffect(() => { loadGoods() }, [])
-
-  function loadGoods() {
+  const loadGoods = useCallback(() => {
     setLoading(true)
-    goodsApi.getAll()
-      .then(data => { setGoods(Array.isArray(data) ? data : []); setLoading(false) })
+    goodsApi.getAll({ page, size: PAGE_SIZE, sort, direction, search: search || undefined })
+      .then(data => {
+        setGoods(data.content || [])
+        setTotalPages(data.totalPages || 0)
+        setTotalElements(data.totalElements || 0)
+        setLoading(false)
+      })
       .catch(e => { setError(e.message); setLoading(false) })
+  }, [page, sort, direction, search])
+
+  useEffect(() => { loadGoods() }, [loadGoods])
+
+  useEffect(() => { setPage(0) }, [search, sort, direction])
+
+  function handleSort(col) {
+    if (sort === col) {
+      setDirection(d => d === 'asc' ? 'desc' : 'asc')
+    } else {
+      setSort(col)
+      setDirection('asc')
+    }
+  }
+
+  function sortIcon(col) {
+    if (sort !== col) return ' ↕'
+    return direction === 'asc' ? ' ↑' : ' ↓'
   }
 
   async function handleCreate(e) {
@@ -80,7 +109,7 @@ export default function Goods() {
     if (!confirm('Delete this good?')) return
     try {
       await goodsApi.delete(id)
-      setGoods(goods.filter(g => g.id !== id))
+      loadGoods()
     } catch (err) {
       setError(err.message)
     }
@@ -91,15 +120,13 @@ export default function Goods() {
   }
 
   const filtered = filter === 'ALL' ? goods : goods.filter(g => g.category === filter)
-  const display = filtered.slice(0, 50)
 
-  if (loading) return <p className="center">Loading goods...</p>
   if (error) return <p className="center error">Error: {error}</p>
 
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h1>Production goods</h1>
+        <h1>Goods</h1>
         {canManage && !showForm && (
           <button className="btn-primary" onClick={() => setShowForm(true)}>+ New Good</button>
         )}
@@ -142,6 +169,16 @@ export default function Goods() {
         </form>
       )}
 
+      <div className="search-bar">
+        <input
+          type="text"
+          placeholder="Search goods by name..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          className="search-input"
+        />
+      </div>
+
       <div className="filter-bar">
         {CATEGORIES.map(c => (
           <button key={c} className={`filter-btn ${filter === c ? 'active' : ''}`} onClick={() => setFilter(c)}>
@@ -149,50 +186,71 @@ export default function Goods() {
           </button>
         ))}
       </div>
-      <p className="muted">Showing {display.length} of {filtered.length} items</p>
+      <p className="muted">
+        Showing {filtered.length} of {totalElements} items
+        {totalPages > 1 && ` · Page ${page + 1} of ${totalPages}`}
+      </p>
       <div className="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>Name</th><th>Category</th><th>Subcategory</th><th>Price</th><th>Qty</th><th>Origin</th>
+              <th className="sortable" onClick={() => handleSort('name')}>Name{sortIcon('name')}</th>
+              <th>Category</th>
+              <th>Subcategory</th>
+              <th className="sortable" onClick={() => handleSort('price')}>Price{sortIcon('price')}</th>
+              <th className="sortable" onClick={() => handleSort('quantity')}>Qty{sortIcon('quantity')}</th>
+              <th>Origin</th>
               {canManage && <th>Actions</th>}
             </tr>
           </thead>
           <tbody>
-            {display.map((g, i) => (
-              <tr key={g.id || i}>
-                <td>{g.name}</td>
-                <td><span className="tag">{g.category}</span></td>
-                <td>{g.subcategory}</td>
-                <td className="num">{g.price?.toFixed(2)} RSD</td>
-                <td className="num">{g.quantity}</td>
-                <td>{g.origin || '—'}</td>
-                {canManage && (
-                  <td style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
-                    {sellId === g.id ? (
-                      <>
-                        <input type="number" min="1" max={g.quantity} placeholder="Qty"
-                          value={sellAmount} onChange={e => setSellAmount(e.target.value)}
-                          style={{ width: '60px', padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} />
-                        <button className="btn-primary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.78rem' }}
-                          onClick={() => handleSell(g.id)}>Confirm</button>
-                        <button className="btn-secondary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.78rem' }}
-                          onClick={() => { setSellId(null); setSellAmount('') }}>Cancel</button>
-                      </>
-                    ) : (
-                      <>
-                        <button className="btn-primary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.78rem' }}
-                          onClick={() => setSellId(g.id)} disabled={g.quantity === 0}>Put on Sale</button>
-                        <button className="btn-danger-sm" onClick={() => handleDelete(g.id)}>Delete</button>
-                      </>
-                    )}
-                  </td>
-                )}
-              </tr>
-            ))}
+            {loading ? (
+              <tr><td colSpan={canManage ? 7 : 6} className="center">Loading...</td></tr>
+            ) : filtered.length === 0 ? (
+              <tr><td colSpan={canManage ? 7 : 6} className="center">No goods found</td></tr>
+            ) : (
+              filtered.map((g, i) => (
+                <tr key={g.id || i}>
+                  <td>{g.name}</td>
+                  <td><span className="tag">{g.category}</span></td>
+                  <td>{g.subcategory}</td>
+                  <td className="num">{g.price?.toFixed(2)} RSD</td>
+                  <td className="num">{g.quantity}</td>
+                  <td>{g.origin || '—'}</td>
+                  {canManage && (
+                    <td style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }}>
+                      {sellId === g.id ? (
+                        <>
+                          <input type="number" min="1" max={g.quantity} placeholder="Qty"
+                            value={sellAmount} onChange={e => setSellAmount(e.target.value)}
+                            style={{ width: '60px', padding: '0.2rem 0.4rem', fontSize: '0.8rem' }} />
+                          <button className="btn-primary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.78rem' }}
+                            onClick={() => handleSell(g.id)}>Confirm</button>
+                          <button className="btn-secondary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.78rem' }}
+                            onClick={() => { setSellId(null); setSellAmount('') }}>Cancel</button>
+                        </>
+                      ) : (
+                        <>
+                          <button className="btn-primary" style={{ padding: '0.2rem 0.5rem', fontSize: '0.78rem' }}
+                            onClick={() => setSellId(g.id)} disabled={g.quantity === 0}>Put on Sale</button>
+                          <button className="btn-danger-sm" onClick={() => handleDelete(g.id)}>Delete</button>
+                        </>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              ))
+            )}
           </tbody>
         </table>
       </div>
+      {totalPages > 1 && (
+        <div className="pagination">
+          <button className="btn-secondary" disabled={page === 0} onClick={() => setPage(p => p - 1)}>← Prev</button>
+          <span className="muted">Page {page + 1} of {totalPages}</span>
+          <button className="btn-secondary" disabled={page >= totalPages - 1} onClick={() => setPage(p => p + 1)}>Next →</button>
+        </div>
+      )}
     </div>
   )
 }

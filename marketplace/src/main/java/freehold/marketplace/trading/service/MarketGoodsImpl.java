@@ -8,6 +8,10 @@ import freehold.marketplace.trading.api.MarketGoodsDto;
 import lombok.RequiredArgsConstructor;
 import org.modelmapper.ModelMapper;
 import org.modelmapper.TypeToken;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.lang.reflect.Type;
@@ -32,6 +36,16 @@ public class MarketGoodsImpl implements MarketGoodsService {
     public List<MarketGoodsDto> getAllGoods() {
         Type listType = new TypeToken<List<MarketGoodsDto>>(){}.getType();
         return modelMapper.map(marketGoodsRepository.findAll(), listType);
+    }
+
+    @Override
+    public Page<MarketGoodsDto> searchAll(String search, int page, int size, String sort, String direction) {
+        Sort.Direction dir = "asc".equalsIgnoreCase(direction) ? Sort.Direction.ASC : Sort.Direction.DESC;
+        Pageable pageable = PageRequest.of(page, size, Sort.by(dir, sort));
+        Page<MarketGoods> result = (search == null || search.isBlank())
+                ? marketGoodsRepository.findAll(pageable)
+                : marketGoodsRepository.findByNameContainingIgnoreCase(search, pageable);
+        return result.map(m -> modelMapper.map(m, MarketGoodsDto.class));
     }
 
     @Override

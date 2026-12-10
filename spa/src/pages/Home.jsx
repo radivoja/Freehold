@@ -7,7 +7,7 @@ export default function Home() {
       <p className="subtitle">Serbian artisan food & spirits marketplace</p>
       <div className="card-grid">
         <Link to="/goods" className="home-card">
-          <h2>Production</h2>
+          <h2>Goods</h2>
           <p>Browse artisan goods from local producers</p>
         </Link>
         <Link to="/marketplace" className="home-card">

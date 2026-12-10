@@ -6,6 +6,9 @@ import freehold.order.api.toResponse
 import freehold.order.domain.Order
 import freehold.order.domain.OrderRepository
 import freehold.order.domain.OrderStatus
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.PageRequest
+import org.springframework.data.domain.Sort
 import org.springframework.stereotype.Service
 import java.time.LocalDateTime
 import java.util.UUID
@@ -39,6 +42,16 @@ class OrderService(
 
     fun getAllOrders(): List<OrderResponse> =
         orderRepository.findAll().map { it.toResponse() }
+
+    fun searchAll(search: String?, page: Int, size: Int, sort: String, direction: String): Page<OrderResponse> {
+        val dir = if (direction.equals("asc", ignoreCase = true)) Sort.Direction.ASC else Sort.Direction.DESC
+        val pageable = PageRequest.of(page, size, Sort.by(dir, sort))
+        val result = if (search.isNullOrBlank())
+            orderRepository.findAll(pageable)
+        else
+            orderRepository.findByGoodsNameContainingIgnoreCase(search, pageable)
+        return result.map { it.toResponse() }
+    }
 
     fun updateStatus(id: UUID, status: OrderStatus): OrderResponse {
         val order = orderRepository.findById(id)

@@ -2,6 +2,7 @@ package freehold.production.goods.api;
 
 import freehold.production.goods.service.GoodsService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -24,12 +25,18 @@ public class GoodsController {
     }
 
     @GetMapping
-    public ResponseEntity<List<GoodsDto>> getAllGoods(@AuthenticationPrincipal Jwt jwt) {
+    public ResponseEntity<Page<GoodsDto>> getAllGoods(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "createdAt") String sort,
+            @RequestParam(defaultValue = "desc") String direction,
+            @RequestParam(required = false) String search) {
         if (hasRole(jwt, "ADMIN")) {
-            return new ResponseEntity<>(goodsService.getAllGoods(), HttpStatus.OK);
+            return new ResponseEntity<>(goodsService.searchAll(search, page, size, sort, direction), HttpStatus.OK);
         }
         UUID ownerId = UUID.fromString(jwt.getSubject());
-        return new ResponseEntity<>(goodsService.getGoodsByOwner(ownerId), HttpStatus.OK);
+        return new ResponseEntity<>(goodsService.searchByOwner(ownerId, search, page, size, sort, direction), HttpStatus.OK);
     }
 
     @PostMapping

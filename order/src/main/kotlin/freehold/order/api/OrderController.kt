@@ -2,6 +2,7 @@ package freehold.order.api
 
 import freehold.order.domain.OrderStatus
 import freehold.order.service.OrderService
+import org.springframework.data.domain.Page
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.*
 import java.util.UUID
@@ -20,8 +21,14 @@ class OrderController(private val orderService: OrderService) {
         orderService.getOrder(id)
 
     @GetMapping
-    fun getAllOrders(): List<OrderResponse> =
-        orderService.getAllOrders()
+    fun getAllOrders(
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "10") size: Int,
+        @RequestParam(defaultValue = "createdAt") sort: String,
+        @RequestParam(defaultValue = "desc") direction: String,
+        @RequestParam(required = false) search: String?
+    ): Page<OrderResponse> =
+        orderService.searchAll(search, page, size, sort, direction)
 
     @GetMapping("/customer/{customerId}")
     fun getOrdersByCustomer(@PathVariable customerId: UUID): List<OrderResponse> =

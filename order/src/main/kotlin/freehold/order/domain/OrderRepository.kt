@@ -1,9 +1,15 @@
 package freehold.order.domain
 
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import java.util.UUID
 
 interface OrderRepository : JpaRepository<Order, UUID> {
     fun findByCustomerId(customerId: UUID): List<Order>
     fun findByStatus(status: OrderStatus): List<Order>
+
+    fun findByGoodsNameContainingIgnoreCase(goodsName: String, pageable: Pageable): Page<Order>
+
+    override fun findAll(pageable: Pageable): Page<Order>
 }
